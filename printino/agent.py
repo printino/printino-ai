@@ -11,4 +11,5 @@ def build_graph(checkpointer=None):
     g.add_edge("hello", END)
     return g.compile(checkpointer=checkpointer)
 
+
 graph = build_graph()
