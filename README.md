@@ -30,3 +30,9 @@ PR titles must follow the format `<type>: <message>`, where `<type>` is one of:
 - `feature` - new functionality
 
 Example: `chore: add readme`
+
+#### Pull request requirements
+
+- Fill in the PR template (What / Why / How to test).
+- Lint and formatting must pass: `uv run ruff check .` and `uv run ruff format --check .`
+- Keep PRs focused: one logical change per PR.
