@@ -1,6 +1,8 @@
-from langgraph.graph import StateGraph, START, END
-from printino.state import OrderState
+from langgraph.graph import END, START, StateGraph
+
 from printino.nodes.hello import hello_node
+from printino.state import OrderState
+
 
 def build_graph(checkpointer=None):
     g = StateGraph(OrderState)
@@ -8,5 +10,6 @@ def build_graph(checkpointer=None):
     g.add_edge(START, "hello")
     g.add_edge("hello", END)
     return g.compile(checkpointer=checkpointer)
+
 
 graph = build_graph()
