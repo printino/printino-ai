@@ -1,0 +1,90 @@
+name: AI PR review
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  checks: read # to read CI results for the PR head
+  id-token: write # required for AWS OIDC
+
+# One review per PR at a time; a new /review cancels a running one.
+concurrency:
+  group: ai-review-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+env:
+  MODEL_ID: global.moonshotai.kimi-k3 
+  AWS_REGION: eu-central-1
+  MAX_OUTPUT_TOKENS: "16000" 
+
+jobs:
+  review:
+    # Only PR comments starting with /review, only from people with repo access
+    if: |
+      github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/review') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # issue_comment runs check out main, so the reviewer script can't be changed by the PR under review
+      - uses: actions/checkout@v6
+
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - name: React to the /review comment
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          gh api repos/${{ github.repository }}/issues/comments/${{ github.event.comment.id }}/reactions \
+            -f content=eyes > /dev/null
+
+      - name: Record the commit being reviewed
+        id: head
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          echo "sha=$(gh pr view ${{ github.event.issue.number }} --repo ${{ github.repository }} --json headRefOid -q .headRefOid)" >> "$GITHUB_OUTPUT"
+
+      - name: Require green CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ steps.app-token.outputs.token }}
+          SHA: ${{ steps.head.outputs.sha }}
+        run: |
+          conclusion=$(gh api "repos/${{ github.repository }}/commits/$SHA/check-runs" \
+            --jq '[.check_runs[] | select(.name == "lint")][0]
+                  | if . == null then "missing" else (.conclusion // "pending") end')
+          if [ "$conclusion" != "success" ]; then
+            case "$conclusion" in
+              missing) reason="CI hasn't run on the latest commit yet" ;;
+              pending) reason="CI is still running" ;;
+              *)       reason="CI is not green (lint: $conclusion)" ;;
+            esac
+            GH_TOKEN="$APP_TOKEN" gh pr comment ${{ github.event.issue.number }} \
+              --repo ${{ github.repository }} \
+              --body "🤖 AI review skipped: $reason. Fix CI and comment /review again."
+            exit 1
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: astral-sh/setup-uv@v9.0.0
+
+      - name: Run AI review
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          HEAD_SHA: ${{ steps.head.outputs.sha }}
+        run: uv run .github/scripts/ai_review.py
