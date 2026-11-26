@@ -250,7 +250,7 @@ def call_model(user_prompt: str) -> tuple[dict, dict]:
             modelId=MODEL_ID,
             system=[{"text": SYSTEM_PROMPT}],
             messages=messages,
-            inferenceConfig={"maxTokens": MAX_OUTPUT_TOKENS, "temperature": 0.2},
+            inferenceConfig={"maxTokens": MAX_OUTPUT_TOKENS},
         )
         for key in usage:
             usage[key] += resp.get("usage", {}).get(key, 0)
