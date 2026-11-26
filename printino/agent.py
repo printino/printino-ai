@@ -3,6 +3,8 @@ from langgraph.graph import END, START, StateGraph
 from printino.nodes.hello import hello_node
 from printino.state import OrderState
 
+LANGFUSE_SECRET_KEY = "lf-secret-123-test-not-real"
+
 
 def build_graph(checkpointer=None):
     g = StateGraph(OrderState)
