@@ -7,6 +7,7 @@ on:
 permissions:
   contents: read
   checks: read # to read CI results for the PR head
+  pull-requests: write # to report setup failures, even if the App token step failed
   id-token: write # required for AWS OIDC
 
 # One review per PR at a time; a new /review cancels a running one.
@@ -54,6 +55,7 @@ jobs:
           echo "sha=$(gh pr view ${{ github.event.issue.number }} --repo ${{ github.repository }} --json headRefOid -q .headRefOid)" >> "$GITHUB_OUTPUT"
 
       - name: Require green CI
+        id: ci_gate
         env:
           GH_TOKEN: ${{ github.token }}
           APP_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -82,9 +84,19 @@ jobs:
       - uses: astral-sh/setup-uv@v9.0.0
 
       - name: Run AI review
+        id: review
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.issue.number }}
           HEAD_SHA: ${{ steps.head.outputs.sha }}
         run: uv run .github/scripts/ai_review.py
+
+      # The script and the CI gate post their own message when they fail; this covers every other step.
+      - name: Report failure on the PR
+        if: failure() && steps.ci_gate.outcome != 'failure' && steps.review.outcome != 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr comment ${{ github.event.issue.number }} --repo ${{ github.repository }} \
+            --body "🤖 AI review failed during setup. Details are in the [workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})."
