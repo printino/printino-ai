@@ -3,7 +3,6 @@ from pathlib import Path
 import numpy as np
 import trimesh
 
-
 # =====================================================
 # PRINTER PROFILE: BAMBU LAB A1
 # =====================================================
@@ -45,7 +44,6 @@ def validator_node(state: dict) -> dict:
 
     stl_path = state.get("stl_path")
     requirements = state.get("requirements") or {}
-    print_settings = state.get("print_settings") or {}
 
     errors = []
     warnings = []
@@ -192,7 +190,8 @@ def validator_node(state: dict) -> dict:
             for axis, exp, act in zip(
                 ["x", "y", "z"],
                 expected,
-                actual
+                actual,
+                strict=True,
             ):
 
                 difference = abs(exp - act)

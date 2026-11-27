@@ -1,13 +1,11 @@
 
 import os
-import time
 import random
+import time
 
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
-
 from nodes.llm_utils import extract_text, normalize_cad_code
-
 
 load_dotenv()
 

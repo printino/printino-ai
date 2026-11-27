@@ -1,6 +1,6 @@
-from typing import TypedDict, Optional, Literal
-from pydantic import BaseModel, Field, ConfigDict
+from typing import Literal, TypedDict
 
+from pydantic import BaseModel, ConfigDict, Field
 
 # ==========================================
 # DIMENSIONS
@@ -9,19 +9,19 @@ from pydantic import BaseModel, Field, ConfigDict
 class Dimensions(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    x: Optional[float] = Field(
+    x: float | None = Field(
         default=None,
         gt=0,
         description="Overall X dimension"
     )
 
-    y: Optional[float] = Field(
+    y: float | None = Field(
         default=None,
         gt=0,
         description="Overall Y dimension"
     )
 
-    z: Optional[float] = Field(
+    z: float | None = Field(
         default=None,
         gt=0,
         description="Overall Z dimension"
@@ -35,12 +35,12 @@ class Dimensions(BaseModel):
 class HoleSpecification(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    diameter: Optional[float] = Field(
+    diameter: float | None = Field(
         default=None,
         gt=0
     )
 
-    count: Optional[int] = Field(
+    count: int | None = Field(
         default=None,
         ge=1
     )
@@ -71,7 +71,7 @@ class CADRequirements(BaseModel):
         default_factory=Dimensions
     )
 
-    wall_thickness: Optional[float] = Field(
+    wall_thickness: float | None = Field(
         default=None,
         gt=0
     )
@@ -80,7 +80,7 @@ class CADRequirements(BaseModel):
         default_factory=list
     )
 
-    tolerance_mm: Optional[float] = Field(
+    tolerance_mm: float | None = Field(
         default=None,
         gt=0
     )
@@ -113,15 +113,15 @@ class CADRequirements(BaseModel):
 class CADState(TypedDict):
     user_prompt: str
 
-    requirements: Optional[dict]
+    requirements: dict | None
 
     missing_requirements: list[str]
 
     print_settings: dict
 
-    cad_code: Optional[str]
+    cad_code: str | None
 
-    stl_path: Optional[str]
+    stl_path: str | None
 
     validation_results: dict
 
@@ -129,4 +129,4 @@ class CADState(TypedDict):
 
     repair_attempts: int
 
-    error_message: Optional[str]
+    error_message: str | None

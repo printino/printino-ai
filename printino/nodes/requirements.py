@@ -1,11 +1,10 @@
 # nodes/requirements.py
 
 import os
-from dotenv import load_dotenv
 import time
 
+from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
-
 from state import CADRequirements
 
 load_dotenv()
@@ -32,7 +31,7 @@ structured_llm = llm.with_structured_output(
 )
 
 
-prompt = f"""
+prompt = """
 You are an expert mechanical engineering CAD requirements analyst.
 
 Your task is to understand a user's natural language description

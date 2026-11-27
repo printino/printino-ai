@@ -1,12 +1,10 @@
-from langgraph.graph import StateGraph, START, END
-
-from state import CADState
-from nodes.requirements import requirements_node
+from langgraph.graph import END, START, StateGraph
 from nodes.cad_generator import cad_generator_node
+from nodes.repair import repair_node
+from nodes.requirements import requirements_node
 from nodes.stl_exporter import stl_exporter_node
 from nodes.validator import validator_node
-from nodes.repair import repair_node
-
+from state import CADState
 
 MAX_REPAIRS = 3 # For fast results
 OK_STATUSES = ("PRINTABLE", "REVIEW_REQUIRED")

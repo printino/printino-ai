@@ -4,14 +4,12 @@ import shutil
 import traceback
 from pathlib import Path
 
-from tests_prompts import TEST_PROMPTS
-
-from nodes.requirements import requirements_node
 from nodes.cad_generator import cad_generator_node
+from nodes.repair import repair_node
+from nodes.requirements import requirements_node
 from nodes.stl_exporter import stl_exporter_node
 from nodes.validator import validator_node
-from nodes.repair import repair_node
-
+from tests_prompts import TEST_PROMPTS
 
 PROJECT_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = PROJECT_DIR / "output"

@@ -1,12 +1,10 @@
-import os
 import json
+import os
 
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
-
-from nodes.llm_utils import extract_text, normalize_cad_code
 from nodes.cad_generator import invoke_with_retry
-
+from nodes.llm_utils import extract_text, normalize_cad_code
 
 load_dotenv()
 
