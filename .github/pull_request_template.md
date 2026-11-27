@@ -13,3 +13,6 @@
 ## Checklist
 
 - [ ] PR title follows `<type>: <message>` (chore / fix / feature)
+
+# TODO
+Run generated code in a container with no network and no .env mounted before exposing the agent to other users
