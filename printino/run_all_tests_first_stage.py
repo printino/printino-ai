@@ -1,4 +1,3 @@
-
 import json
 import shutil
 import traceback
@@ -15,7 +14,7 @@ PROJECT_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = PROJECT_DIR / "output"
 TEST_OUTPUT_DIR = OUTPUT_DIR / "test_results"
 
-MAX_REPAIR_ATTEMPTS = 3 # Ideja je tu dati veci broj npr. 6
+MAX_REPAIR_ATTEMPTS = 3  # Ideja je tu dati veci broj npr. 6
 
 
 def create_initial_state(prompt: str) -> dict:
@@ -23,16 +22,13 @@ def create_initial_state(prompt: str) -> dict:
 
     return {
         "user_prompt": prompt,
-
         "requirements": None,
         "missing_requirements": [],
-
         "print_settings": {
             "printer": "Bambu Lab A1",
             "material": "PLA",
             "nozzle_diameter": 0.4,
         },
-
         "cad_code": None,
         "stl_path": None,
         "validation_results": {},
@@ -127,8 +123,7 @@ def run_single_test(test: dict) -> dict:
         # 3. Export and validate, with repair loop.
         for attempt in range(MAX_REPAIR_ATTEMPTS + 1):
             print(
-                f"\n[3/4] Export and validation "
-                f"attempt {attempt + 1}/{MAX_REPAIR_ATTEMPTS + 1}\n"
+                f"\n[3/4] Export and validation attempt {attempt + 1}/{MAX_REPAIR_ATTEMPTS + 1}\n"
             )
 
             state = stl_exporter_node(state)
@@ -163,14 +158,9 @@ def run_single_test(test: dict) -> dict:
             errors = results.get("errors", [])
 
             if not errors:
-                errors = [
-                    state.get("error_message")
-                    or "STL export or validation failed."
-                ]
+                errors = [state.get("error_message") or "STL export or validation failed."]
 
-            state["error_message"] = "\n".join(
-                str(error) for error in errors
-            )
+            state["error_message"] = "\n".join(str(error) for error in errors)
 
             print("\nRepairing model...")
             state = repair_node(state)
@@ -251,16 +241,10 @@ def main():
     print("#" * 70)
 
     for result in results:
-        print(
-            f"{result['name']:<30} "
-            f"{result['status']:<20} "
-            f"repairs: {result['repair_attempts']}"
-        )
+        print(f"{result['name']:<30} {result['status']:<20} repairs: {result['repair_attempts']}")
 
     successful = sum(
-        1
-        for result in results
-        if result["status"] in ("PRINTABLE", "REVIEW_REQUIRED")
+        1 for result in results if result["status"] in ("PRINTABLE", "REVIEW_REQUIRED")
     )
 
     total = len(results)

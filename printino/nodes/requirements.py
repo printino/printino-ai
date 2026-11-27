@@ -17,7 +17,7 @@ load_dotenv()
 llm = ChatGoogleGenerativeAI(
     model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
     google_api_key=os.getenv("GOOGLE_API_KEY"),
-    temperature=0
+    temperature=0,
 )
 
 
@@ -25,10 +25,7 @@ llm = ChatGoogleGenerativeAI(
 # STRUCTURED OUTPUT
 # ==========================================
 
-structured_llm = llm.with_structured_output(
-    CADRequirements,
-    method="json_schema"
-)
+structured_llm = llm.with_structured_output(CADRequirements, method="json_schema")
 
 
 prompt = """
@@ -79,20 +76,12 @@ Do not return additional text outside the structured output.
 # REQUIREMENTS NODE
 # ==========================================
 
+
 def requirements_node(state):
 
     user_prompt = state["user_prompt"]
 
-    messages = [
-        {
-            "role": "system",
-            "content": prompt
-        },
-        {
-            "role": "user",
-            "content": user_prompt
-        }
-    ]
+    messages = [{"role": "system", "content": prompt}, {"role": "user", "content": user_prompt}]
 
     # Poskusi največ 3-krat, če je Gemini začasno nedosegljiv.
     max_attempts = 3
@@ -106,15 +95,12 @@ def requirements_node(state):
             error_text = str(e)
 
             # Ponovi samo pri začasni napaki strežnika.
-            is_temporary_error = (
-                "503" in error_text
-                or "UNAVAILABLE" in error_text
-            )
+            is_temporary_error = "503" in error_text or "UNAVAILABLE" in error_text
 
             if not is_temporary_error or attempt == max_attempts:
                 raise
 
-            wait_seconds = 2 ** attempt
+            wait_seconds = 2**attempt
 
             print(
                 f"Gemini trenutno ni na voljo. "
@@ -129,19 +115,12 @@ def requirements_node(state):
     missing = []
 
     if not requirements.is_ready_for_modeling:
+        missing.extend(requirements.missing_information)
 
-        missing.extend(
-            requirements.missing_information
-        )
-
-        missing.extend(
-            requirements.clarification_questions
-        )
+        missing.extend(requirements.clarification_questions)
 
         if not missing:
-            missing.append(
-                "Additional CAD requirements are needed."
-            )
+            missing.append("Additional CAD requirements are needed.")
 
     print("\n========== REQUIREMENTS ANALYSIS ==========")
 
@@ -149,8 +128,4 @@ def requirements_node(state):
 
     print("===========================================\n")
 
-    return {
-        **state,
-        "requirements": requirements_dict,
-        "missing_requirements": missing
-    }
+    return {**state, "requirements": requirements_dict, "missing_requirements": missing}

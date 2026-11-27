@@ -1,4 +1,3 @@
-
 import ast
 import re
 
@@ -31,10 +30,7 @@ def extract_text(response) -> str:
         if "text" in content:
             return str(content["text"])
 
-    raise TypeError(
-        f"LLM response does not contain usable text. "
-        f"Response type: {type(content)}"
-    )
+    raise TypeError(f"LLM response does not contain usable text. Response type: {type(content)}")
 
 
 def clean_code(code: str) -> str:

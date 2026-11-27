@@ -75,9 +75,7 @@ Make sure the code is syntactically valid and defines result.
         raise ValueError("Gemini returned empty repaired CAD code.")
 
     if "result" not in repaired_code:
-        raise ValueError(
-            "Repaired CAD code does not define the required result object."
-        )
+        raise ValueError("Repaired CAD code does not define the required result object.")
 
     attempts = state.get("repair_attempts", 0) + 1
 

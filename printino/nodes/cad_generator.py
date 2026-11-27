@@ -1,4 +1,3 @@
-
 import os
 import random
 import time
@@ -46,33 +45,24 @@ def invoke_with_retry(llm, prompt: str):
             return llm.invoke(prompt)
 
         except Exception as error:
-
             if not is_transient_error(error):
                 raise
 
             if attempt == MAX_RETRIES - 1:
-                print(
-                    f"\nGemini API failed after "
-                    f"{MAX_RETRIES} attempts."
-                )
+                print(f"\nGemini API failed after {MAX_RETRIES} attempts.")
                 raise
 
             delay = min(
-                INITIAL_RETRY_DELAY * (2 ** attempt),
+                INITIAL_RETRY_DELAY * (2**attempt),
                 MAX_RETRY_DELAY,
             )
 
             # Add random jitter to avoid synchronized retries
             delay += random.uniform(0, 1)
 
-            print(
-                f"\nTemporary Gemini API error: {error}"
-            )
+            print(f"\nTemporary Gemini API error: {error}")
 
-            print(
-                f"Retrying in {delay:.1f} seconds "
-                f"(attempt {attempt + 2}/{MAX_RETRIES})..."
-            )
+            print(f"Retrying in {delay:.1f} seconds (attempt {attempt + 2}/{MAX_RETRIES})...")
 
             time.sleep(delay)
 
@@ -82,15 +72,10 @@ def cad_generator_node(state: dict) -> dict:
     print("\nGenerating CAD code...\n")
 
     api_key = os.getenv("GOOGLE_API_KEY")
-    model_name = os.getenv(
-        "GEMINI_MODEL",
-        "gemini-3.5-flash-lite"
-    )
+    model_name = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
     if not api_key:
-        raise ValueError(
-            "GOOGLE_API_KEY is missing from .env file."
-        )
+        raise ValueError("GOOGLE_API_KEY is missing from .env file.")
 
     llm = ChatGoogleGenerativeAI(
         model=model_name,
@@ -160,15 +145,10 @@ Prioritize geometric validity over visual complexity.
     cad_code = normalize_cad_code(cad_code)
 
     if not cad_code.strip():
-        raise ValueError(
-            "Gemini returned empty CAD code."
-        )
+        raise ValueError("Gemini returned empty CAD code.")
 
     if "result" not in cad_code:
-        raise ValueError(
-            "Generated CAD code does not define "
-            "the required result object."
-        )
+        raise ValueError("Generated CAD code does not define the required result object.")
 
     # Check Python syntax before STL export
     try:

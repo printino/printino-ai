@@ -1,4 +1,3 @@
-
 TEST_PROMPTS = [
     {
         "name": "hexagonal_nut",

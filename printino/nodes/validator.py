@@ -9,24 +9,19 @@ import trimesh
 
 PRINTER_PROFILE = {
     "name": "Bambu Lab A1",
-
     "build_volume": {
         "x": 256.0,
         "y": 256.0,
         "z": 256.0,
     },
-
     "bed_margin": 3.0,
-
     "nozzle_diameter": 0.4,
-
     "recommended_materials": [
         "PLA",
         "PETG",
         "TPU",
         "PVA",
     ],
-
     "not_recommended_materials": [
         "ABS",
         "ASA",
@@ -39,6 +34,7 @@ PRINTER_PROFILE = {
 # =====================================================
 # VALIDATOR NODE
 # =====================================================
+
 
 def validator_node(state: dict) -> dict:
 
@@ -54,7 +50,6 @@ def validator_node(state: dict) -> dict:
     # -------------------------------------------------
 
     if not stl_path:
-
         return {
             **state,
             "validation_status": "NOT_PRINTABLE",
@@ -67,7 +62,6 @@ def validator_node(state: dict) -> dict:
         }
 
     if not Path(stl_path).is_file():
-
         return {
             **state,
             "validation_status": "NOT_PRINTABLE",
@@ -84,11 +78,7 @@ def validator_node(state: dict) -> dict:
     # -------------------------------------------------
 
     try:
-
-        mesh = trimesh.load_mesh(
-            stl_path,
-            process=True
-        )
+        mesh = trimesh.load_mesh(stl_path, process=True)
 
         if not isinstance(mesh, trimesh.Trimesh):
             raise TypeError("Loaded object is not a Trimesh mesh.")
@@ -113,9 +103,7 @@ def validator_node(state: dict) -> dict:
         results["faces"] = int(len(mesh.faces))
 
         results["watertight"] = bool(mesh.is_watertight)
-        results["winding_consistent"] = bool(
-            mesh.is_winding_consistent
-        )
+        results["winding_consistent"] = bool(mesh.is_winding_consistent)
 
         results["is_volume"] = bool(mesh.is_volume)
 
@@ -125,9 +113,7 @@ def validator_node(state: dict) -> dict:
         results["volume"] = float(mesh.volume)
 
         if not np.isfinite(mesh.vertices).all():
-            errors.append(
-                "Mesh contains non-finite vertex coordinates."
-            )
+            errors.append("Mesh contains non-finite vertex coordinates.")
 
         if not mesh.is_watertight:
             errors.append("Mesh is not watertight.")
@@ -173,17 +159,13 @@ def validator_node(state: dict) -> dict:
         ]
 
         if all(value is not None for value in expected):
-
             expected = np.array(expected, dtype=float)
             actual = np.array(mesh.extents, dtype=float)
 
             tolerance = requirements.get("tolerance_mm")
 
             if tolerance is None:
-                tolerance = max(
-                    0.1,
-                    float(np.max(expected)) * 0.01
-                )
+                tolerance = max(0.1, float(np.max(expected)) * 0.01)
 
             dimension_errors = []
 
@@ -193,7 +175,6 @@ def validator_node(state: dict) -> dict:
                 actual,
                 strict=True,
             ):
-
                 difference = abs(exp - act)
 
                 if difference > tolerance:
@@ -221,16 +202,10 @@ def validator_node(state: dict) -> dict:
         printer_volume = printer["build_volume"]
         margin = printer["bed_margin"]
 
-        actual_extents = np.array(
-            mesh.extents,
-            dtype=float
-        )
+        actual_extents = np.array(mesh.extents, dtype=float)
 
         # Allow 90-degree rotation on the print bed.
-        footprint = sorted([
-            actual_extents[0],
-            actual_extents[1]
-        ])
+        footprint = sorted([actual_extents[0], actual_extents[1]])
 
         max_x = printer_volume["x"] - margin * 2
         max_y = printer_volume["y"] - margin * 2
@@ -251,25 +226,18 @@ def validator_node(state: dict) -> dict:
         }
 
         if footprint[0] > max_x or footprint[1] > max_y:
-            errors.append(
-                "Model footprint exceeds Bambu Lab A1 build area."
-            )
+            errors.append("Model footprint exceeds Bambu Lab A1 build area.")
 
         if actual_extents[2] > max_z:
-            errors.append(
-                "Model height exceeds Bambu Lab A1 build height."
-            )
+            errors.append("Model height exceeds Bambu Lab A1 build height.")
 
         if errors:
-
             status = "NOT_PRINTABLE"
 
         elif warnings:
-
             status = "REVIEW_REQUIRED"
 
         else:
-
             status = "PRINTABLE"
 
         results["valid"] = len(errors) == 0
@@ -280,20 +248,12 @@ def validator_node(state: dict) -> dict:
 
         return {
             **state,
-
             "validation_status": status,
-
             "validation_results": results,
-
-            "error_message": (
-                "\n".join(errors)
-                if errors
-                else None
-            ),
+            "error_message": ("\n".join(errors) if errors else None),
         }
 
     except Exception as e:
-
         results["valid"] = False
         results["status"] = "NOT_PRINTABLE"
 
@@ -302,10 +262,7 @@ def validator_node(state: dict) -> dict:
 
         return {
             **state,
-
             "validation_status": "NOT_PRINTABLE",
-
             "validation_results": results,
-
             "error_message": str(e),
         }

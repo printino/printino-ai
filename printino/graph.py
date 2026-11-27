@@ -6,7 +6,7 @@ from nodes.stl_exporter import stl_exporter_node
 from nodes.validator import validator_node
 from state import CADState
 
-MAX_REPAIRS = 3 # For fast results
+MAX_REPAIRS = 3  # For fast results
 OK_STATUSES = ("PRINTABLE", "REVIEW_REQUIRED")
 
 
@@ -48,34 +48,16 @@ builder.add_node("repair", repair_node)
 builder.add_edge(START, "requirements")
 
 builder.add_conditional_edges(
-    "requirements",
-    check_requirements,
-    {
-        "ask_user": END,
-        "generate": "cad_generator"
-    }
+    "requirements", check_requirements, {"ask_user": END, "generate": "cad_generator"}
 )
 
 builder.add_edge("cad_generator", "stl_export")
 
 builder.add_conditional_edges(
-    "stl_export",
-    check_export,
-    {
-        "validate": "validator",
-        "repair": "repair",
-        "finish": END
-    }
+    "stl_export", check_export, {"validate": "validator", "repair": "repair", "finish": END}
 )
 
-builder.add_conditional_edges(
-    "validator",
-    check_validation,
-    {
-        "repair": "repair",
-        "finish": END
-    }
-)
+builder.add_conditional_edges("validator", check_validation, {"repair": "repair", "finish": END})
 
 # Repair already produced new code, so it goes straight to export.
 builder.add_edge("repair", "stl_export")
