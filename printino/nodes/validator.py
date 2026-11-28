@@ -30,239 +30,237 @@ PRINTER_PROFILE = {
     ],
 }
 
+# Requirements may be given in other units; the STL is always in millimeters.
+UNIT_TO_MM = {
+    "mm": 1.0,
+    "millimeter": 1.0,
+    "millimeters": 1.0,
+    "cm": 10.0,
+    "centimeter": 10.0,
+    "centimeters": 10.0,
+    "m": 1000.0,
+    "meter": 1000.0,
+    "meters": 1000.0,
+    "in": 25.4,
+    "inch": 25.4,
+    "inches": 25.4,
+}
+
+
+# =====================================================
+# HELPERS
+# =====================================================
+
+
+def _build_result(state, status, results, errors, warnings):
+    """Single place that builds the validator output.
+
+    `errors` is the only source of truth: error_message is derived from it,
+    so the two can never disagree.
+    """
+    results.update(
+        valid=len(errors) == 0,
+        status=status,
+        errors=errors,
+        warnings=warnings,
+    )
+
+    return {
+        **state,
+        "validation_status": status,
+        "validation_results": results,
+        "error_message": "\n".join(errors) if errors else None,
+    }
+
+
+def _status(errors, warnings):
+    if errors:
+        return "NOT_PRINTABLE"
+
+    if warnings:
+        return "REVIEW_REQUIRED"
+
+    return "PRINTABLE"
+
+
+def _load_mesh(stl_path):
+    mesh = trimesh.load_mesh(stl_path, process=True)
+
+    if not isinstance(mesh, trimesh.Trimesh):
+        raise TypeError("Loaded object is not a Trimesh mesh.")
+
+    if mesh.is_empty or len(mesh.vertices) == 0 or len(mesh.faces) == 0:
+        raise ValueError("Mesh is empty or contains no geometry.")
+
+    return mesh
+
+
+# =====================================================
+# INDIVIDUAL CHECKS
+# =====================================================
+
+
+def _check_mesh(mesh, results):
+    """Basic mesh validity: watertight, winding, volume."""
+
+    volume = float(mesh.volume)
+    volume_is_finite = bool(np.isfinite(volume))
+
+    results.update(
+        vertices=int(len(mesh.vertices)),
+        faces=int(len(mesh.faces)),
+        watertight=bool(mesh.is_watertight),
+        winding_consistent=bool(mesh.is_winding_consistent),
+        is_volume=bool(mesh.is_volume),
+        bounds=mesh.bounds.tolist(),
+        extents=mesh.extents.tolist(),
+        volume=volume,
+    )
+
+    checks = [
+        (bool(np.isfinite(mesh.vertices).all()), "Mesh contains non-finite vertex coordinates."),
+        (bool(mesh.is_watertight), "Mesh is not watertight."),
+        (bool(mesh.is_winding_consistent), "Mesh has inconsistent face winding."),
+        (bool(mesh.is_volume), "Mesh is not a valid volume."),
+        (volume_is_finite, "Mesh volume is not finite."),
+        (not volume_is_finite or volume > 0, "Mesh volume is zero or negative."),
+    ]
+
+    return [message for passed, message in checks if not passed]
+
+
+def _check_components(mesh, results):
+    """Separate bodies are only a warning."""
+
+    try:
+        components = mesh.split(only_watertight=False)
+    except Exception as split_error:
+        return [f"Could not count components: {split_error}"]
+
+    results["components"] = len(components)
+
+    if len(components) > 1:
+        return [
+            f"Mesh contains {len(components)} separate components. "
+            "Check whether all components are intentional."
+        ]
+
+    return []
+
+
+def _check_dimensions(mesh, requirements, results):
+    """Compare the measured size with the requested size (converted to mm)."""
+
+    dimensions = requirements.get("dimensions") or {}
+    expected = [dimensions.get(axis) for axis in ("x", "y", "z")]
+
+    if any(value is None for value in expected):
+        return [], []
+
+    warnings = []
+
+    units = str(requirements.get("units") or "mm").strip().lower()
+    factor = UNIT_TO_MM.get(units)
+
+    if factor is None:
+        warnings.append(f"Unknown units '{units}'; assuming millimeters for the dimension check.")
+        factor = 1.0
+
+    expected_mm = np.array(expected, dtype=float) * factor
+    actual = np.array(mesh.extents, dtype=float)
+
+    tolerance = requirements.get("tolerance_mm")
+
+    if tolerance is None:
+        tolerance = max(0.1, float(np.max(expected_mm)) * 0.01)
+
+    errors = []
+
+    for axis, exp, act in zip("xyz", expected_mm, actual, strict=True):
+        difference = abs(exp - act)
+
+        if difference > tolerance:
+            errors.append(
+                f"{axis.upper()} dimension: "
+                f"expected {exp:.3f} mm, "
+                f"actual {act:.3f} mm, "
+                f"difference {difference:.3f} mm."
+            )
+
+    results["requirement_units"] = units
+    results["expected_dimensions"] = expected_mm.tolist()
+    results["actual_dimensions"] = actual.tolist()
+    results["dimension_tolerance_mm"] = float(tolerance)
+
+    return errors, warnings
+
+
+def _check_printer_fit(mesh, results):
+    """Check that the model fits on the Bambu Lab A1 build plate."""
+
+    printer_volume = PRINTER_PROFILE["build_volume"]
+    margin = PRINTER_PROFILE["bed_margin"]
+
+    extents = np.array(mesh.extents, dtype=float)
+
+    # Allow 90-degree rotation on the print bed.
+    footprint = sorted([extents[0], extents[1]])
+
+    max_x = printer_volume["x"] - margin * 2
+    max_y = printer_volume["y"] - margin * 2
+    max_z = printer_volume["z"]
+
+    results["printer"] = PRINTER_PROFILE["name"]
+    results["printer_limits_mm"] = {"x": max_x, "y": max_y, "z": max_z}
+    results["printer_fit"] = {
+        "footprint_x": float(footprint[0]),
+        "footprint_y": float(footprint[1]),
+        "height_z": float(extents[2]),
+    }
+
+    errors = []
+
+    if footprint[0] > max_x or footprint[1] > max_y:
+        errors.append("Model footprint exceeds Bambu Lab A1 build area.")
+
+    if extents[2] > max_z:
+        errors.append("Model height exceeds Bambu Lab A1 build height.")
+
+    return errors
+
 
 # =====================================================
 # VALIDATOR NODE
 # =====================================================
 
 
-def validator_node(state: dict) -> dict:
-
+def validator_node(state):
     stl_path = state.get("stl_path")
     requirements = state.get("requirements") or {}
 
-    errors = []
-    warnings = []
-    results = {}
-
-    # -------------------------------------------------
-    # 1. Check whether STL exists
-    # -------------------------------------------------
-
     if not stl_path:
-        return {
-            **state,
-            "validation_status": "NOT_PRINTABLE",
-            "validation_results": {
-                "valid": False,
-                "errors": ["STL path is missing."],
-                "warnings": [],
-            },
-            "error_message": "STL path is missing.",
-        }
+        return _build_result(state, "NOT_PRINTABLE", {}, ["STL path is missing."], [])
 
     if not Path(stl_path).is_file():
-        return {
-            **state,
-            "validation_status": "NOT_PRINTABLE",
-            "validation_results": {
-                "valid": False,
-                "errors": ["STL file does not exist."],
-                "warnings": [],
-            },
-            "error_message": "STL file does not exist.",
-        }
+        return _build_result(state, "NOT_PRINTABLE", {}, ["STL file does not exist."], [])
 
-    # -------------------------------------------------
-    # 2. Load STL
-    # -------------------------------------------------
+    results: dict = {}
+    errors: list[str] = []
+    warnings: list[str] = []
 
     try:
-        mesh = trimesh.load_mesh(stl_path, process=True)
+        mesh = _load_mesh(stl_path)
 
-        if not isinstance(mesh, trimesh.Trimesh):
-            raise TypeError("Loaded object is not a Trimesh mesh.")
+        errors += _check_mesh(mesh, results)
+        warnings += _check_components(mesh, results)
 
-        if mesh.is_empty:
-            errors.append("Mesh is empty.")
+        dimension_errors, dimension_warnings = _check_dimensions(mesh, requirements, results)
+        errors += dimension_errors
+        warnings += dimension_warnings
 
-        if len(mesh.vertices) == 0:
-            errors.append("Mesh has no vertices.")
-
-        if len(mesh.faces) == 0:
-            errors.append("Mesh has no faces.")
-
-        if errors:
-            raise ValueError("Mesh is empty or contains no geometry.")
-
-        # -------------------------------------------------
-        # 3. Basic mesh checks
-        # -------------------------------------------------
-
-        results["vertices"] = int(len(mesh.vertices))
-        results["faces"] = int(len(mesh.faces))
-
-        results["watertight"] = bool(mesh.is_watertight)
-        results["winding_consistent"] = bool(mesh.is_winding_consistent)
-
-        results["is_volume"] = bool(mesh.is_volume)
-
-        results["bounds"] = mesh.bounds.tolist()
-        results["extents"] = mesh.extents.tolist()
-
-        results["volume"] = float(mesh.volume)
-
-        if not np.isfinite(mesh.vertices).all():
-            errors.append("Mesh contains non-finite vertex coordinates.")
-
-        if not mesh.is_watertight:
-            errors.append("Mesh is not watertight.")
-
-        if not mesh.is_winding_consistent:
-            errors.append("Mesh has inconsistent face winding.")
-
-        if not mesh.is_volume:
-            errors.append("Mesh is not a valid volume.")
-
-        if not np.isfinite(mesh.volume):
-            errors.append("Mesh volume is not finite.")
-
-        elif mesh.volume <= 0:
-            errors.append("Mesh volume is zero or negative.")
-
-        # -------------------------------------------------
-        # 4. Connected components
-        # -------------------------------------------------
-
-        try:
-            components = mesh.split(only_watertight=False)
-            results["components"] = len(components)
-
-            if len(components) > 1:
-                warnings.append(
-                    f"Mesh contains {len(components)} separate components. "
-                    "Check whether all components are intentional."
-                )
-        except Exception as split_error:
-            warnings.append(f"Could not count components: {split_error}")
-
-        # -------------------------------------------------
-        # 5. Expected dimensions check
-        # -------------------------------------------------
-
-        dimensions = requirements.get("dimensions", {})
-
-        expected = [
-            dimensions.get("x"),
-            dimensions.get("y"),
-            dimensions.get("z"),
-        ]
-
-        if all(value is not None for value in expected):
-            expected = np.array(expected, dtype=float)
-            actual = np.array(mesh.extents, dtype=float)
-
-            tolerance = requirements.get("tolerance_mm")
-
-            if tolerance is None:
-                tolerance = max(0.1, float(np.max(expected)) * 0.01)
-
-            dimension_errors = []
-
-            for axis, exp, act in zip(
-                ["x", "y", "z"],
-                expected,
-                actual,
-                strict=True,
-            ):
-                difference = abs(exp - act)
-
-                if difference > tolerance:
-                    dimension_errors.append(
-                        f"{axis.upper()} dimension: "
-                        f"expected {exp} mm, "
-                        f"actual {act:.3f} mm, "
-                        f"difference {difference:.3f} mm."
-                    )
-
-            results["expected_dimensions"] = expected.tolist()
-            results["actual_dimensions"] = actual.tolist()
-
-            results["dimension_tolerance_mm"] = float(tolerance)
-
-            if dimension_errors:
-                errors.extend(dimension_errors)
-
-        # -------------------------------------------------
-        # 6. Bambu Lab A1 build volume check
-        # -------------------------------------------------
-
-        printer = PRINTER_PROFILE
-
-        printer_volume = printer["build_volume"]
-        margin = printer["bed_margin"]
-
-        actual_extents = np.array(mesh.extents, dtype=float)
-
-        # Allow 90-degree rotation on the print bed.
-        footprint = sorted([actual_extents[0], actual_extents[1]])
-
-        max_x = printer_volume["x"] - margin * 2
-        max_y = printer_volume["y"] - margin * 2
-        max_z = printer_volume["z"]
-
-        results["printer"] = printer["name"]
-
-        results["printer_limits_mm"] = {
-            "x": max_x,
-            "y": max_y,
-            "z": max_z,
-        }
-
-        results["printer_fit"] = {
-            "footprint_x": float(footprint[0]),
-            "footprint_y": float(footprint[1]),
-            "height_z": float(actual_extents[2]),
-        }
-
-        if footprint[0] > max_x or footprint[1] > max_y:
-            errors.append("Model footprint exceeds Bambu Lab A1 build area.")
-
-        if actual_extents[2] > max_z:
-            errors.append("Model height exceeds Bambu Lab A1 build height.")
-
-        if errors:
-            status = "NOT_PRINTABLE"
-
-        elif warnings:
-            status = "REVIEW_REQUIRED"
-
-        else:
-            status = "PRINTABLE"
-
-        results["valid"] = len(errors) == 0
-        results["status"] = status
-
-        results["errors"] = errors
-        results["warnings"] = warnings
-
-        return {
-            **state,
-            "validation_status": status,
-            "validation_results": results,
-            "error_message": ("\n".join(errors) if errors else None),
-        }
+        errors += _check_printer_fit(mesh, results)
 
     except Exception as e:
-        results["valid"] = False
-        results["status"] = "NOT_PRINTABLE"
+        return _build_result(state, "NOT_PRINTABLE", results, [str(e)], warnings)
 
-        results["errors"] = [str(e)]
-        results["warnings"] = warnings
-
-        return {
-            **state,
-            "validation_status": "NOT_PRINTABLE",
-            "validation_results": results,
-            "error_message": str(e),
-        }
+    return _build_result(state, _status(errors, warnings), results, errors, warnings)

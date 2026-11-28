@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from nodes.cad_generator import invoke_with_retry
 from nodes.llm_utils import extract_text, normalize_cad_code
+from prompts import REPAIR_RULES
 
 load_dotenv()
 
@@ -31,6 +32,9 @@ def repair_node(state: dict) -> dict:
     # Measured values from the validator (dimensions, watertight, ...).
     validation_results = state.get("validation_results") or {}
 
+    # The errors are already in error_message, so do not send them twice.
+    report = {k: v for k, v in validation_results.items() if k != "errors"}
+
     prompt = f"""
 You are an expert Python CadQuery engineer.
 
@@ -46,24 +50,10 @@ ERROR:
 {error_message}
 
 VALIDATION RESULTS (measured from the exported STL, may be empty):
-{json.dumps(validation_results, indent=2, default=str)}
+{json.dumps(report, indent=2, default=str)}
 
 STRICT RULES:
-1. Return complete, corrected Python code.
-2. Use CadQuery.
-3. Import CadQuery exactly as: import cadquery as cq
-4. The final 3D object MUST be stored in a variable named result.
-5. Do not use show_object().
-6. Do not export STL files.
-7. Do not use print().
-8. Do not use external files or network access.
-9. Do not use subprocess, os, sys, socket, eval or exec.
-10. Preserve the requested dimensions and design.
-11. Keep comments on a single physical line.
-12. Return only executable Python code.
-13. Do not include Markdown fences or explanations.
-
-Make sure the code is syntactically valid and defines result.
+{REPAIR_RULES}
 """
 
     response = invoke_with_retry(llm, prompt)
