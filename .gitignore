@@ -28,5 +28,4 @@ wheels/
 .vscode/
 
 /output/
-/archive/
 tests/output
