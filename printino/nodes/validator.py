@@ -1,11 +1,15 @@
+import logging
 from pathlib import Path
 
 import numpy as np
 import trimesh
 
-# =====================================================
+from printino.state import ValidationStatus
+
+logger = logging.getLogger(__name__)
+
+
 # PRINTER PROFILE: BAMBU LAB A1
-# =====================================================
 
 PRINTER_PROFILE = {
     "name": "Bambu Lab A1",
@@ -30,27 +34,6 @@ PRINTER_PROFILE = {
     ],
 }
 
-# Requirements may be given in other units; the STL is always in millimeters.
-UNIT_TO_MM = {
-    "mm": 1.0,
-    "millimeter": 1.0,
-    "millimeters": 1.0,
-    "cm": 10.0,
-    "centimeter": 10.0,
-    "centimeters": 10.0,
-    "m": 1000.0,
-    "meter": 1000.0,
-    "meters": 1000.0,
-    "in": 25.4,
-    "inch": 25.4,
-    "inches": 25.4,
-}
-
-
-# =====================================================
-# HELPERS
-# =====================================================
-
 
 def _build_result(state, status, results, errors, warnings):
     """Single place that builds the validator output.
@@ -65,6 +48,8 @@ def _build_result(state, status, results, errors, warnings):
         warnings=warnings,
     )
 
+    logger.info("Validation: %s (%d errors, %d warnings)", status, len(errors), len(warnings))
+
     return {
         **state,
         "validation_status": status,
@@ -75,12 +60,12 @@ def _build_result(state, status, results, errors, warnings):
 
 def _status(errors, warnings):
     if errors:
-        return "NOT_PRINTABLE"
+        return ValidationStatus.NOT_PRINTABLE
 
     if warnings:
-        return "REVIEW_REQUIRED"
+        return ValidationStatus.REVIEW_REQUIRED
 
-    return "PRINTABLE"
+    return ValidationStatus.PRINTABLE
 
 
 def _load_mesh(stl_path):
@@ -93,11 +78,6 @@ def _load_mesh(stl_path):
         raise ValueError("Mesh is empty or contains no geometry.")
 
     return mesh
-
-
-# =====================================================
-# INDIVIDUAL CHECKS
-# =====================================================
 
 
 def _check_mesh(mesh, results):
@@ -148,28 +128,18 @@ def _check_components(mesh, results):
     return []
 
 
-def _check_dimensions(mesh, requirements, results):
-    """Compare the measured size with the requested size (converted to mm)."""
+def _check_dimensions(mesh, spec, results):
+    """Compare the measured size with the requested size. Both are in mm."""
 
-    dimensions = requirements.get("dimensions") or {}
-    expected = [dimensions.get(axis) for axis in ("x", "y", "z")]
+    expected = [spec.dimensions.x, spec.dimensions.y, spec.dimensions.z]
 
     if any(value is None for value in expected):
-        return [], []
+        return []
 
-    warnings = []
-
-    units = str(requirements.get("units") or "mm").strip().lower()
-    factor = UNIT_TO_MM.get(units)
-
-    if factor is None:
-        warnings.append(f"Unknown units '{units}'; assuming millimeters for the dimension check.")
-        factor = 1.0
-
-    expected_mm = np.array(expected, dtype=float) * factor
+    expected_mm = np.array(expected, dtype=float)
     actual = np.array(mesh.extents, dtype=float)
 
-    tolerance = requirements.get("tolerance_mm")
+    tolerance = spec.tolerance
 
     if tolerance is None:
         tolerance = max(0.1, float(np.max(expected_mm)) * 0.01)
@@ -187,12 +157,11 @@ def _check_dimensions(mesh, requirements, results):
                 f"difference {difference:.3f} mm."
             )
 
-    results["requirement_units"] = units
     results["expected_dimensions"] = expected_mm.tolist()
     results["actual_dimensions"] = actual.tolist()
     results["dimension_tolerance_mm"] = float(tolerance)
 
-    return errors, warnings
+    return errors
 
 
 def _check_printer_fit(mesh, results):
@@ -229,20 +198,19 @@ def _check_printer_fit(mesh, results):
     return errors
 
 
-# =====================================================
-# VALIDATOR NODE
-# =====================================================
-
-
 def validator_node(state):
     stl_path = state.get("stl_path")
-    requirements = state.get("requirements") or {}
+    spec = state["cad_spec"]
 
     if not stl_path:
-        return _build_result(state, "NOT_PRINTABLE", {}, ["STL path is missing."], [])
+        return _build_result(
+            state, ValidationStatus.NOT_PRINTABLE, {}, ["STL path is missing."], []
+        )
 
     if not Path(stl_path).is_file():
-        return _build_result(state, "NOT_PRINTABLE", {}, ["STL file does not exist."], [])
+        return _build_result(
+            state, ValidationStatus.NOT_PRINTABLE, {}, ["STL file does not exist."], []
+        )
 
     results: dict = {}
     errors: list[str] = []
@@ -254,13 +222,10 @@ def validator_node(state):
         errors += _check_mesh(mesh, results)
         warnings += _check_components(mesh, results)
 
-        dimension_errors, dimension_warnings = _check_dimensions(mesh, requirements, results)
-        errors += dimension_errors
-        warnings += dimension_warnings
-
+        errors += _check_dimensions(mesh, spec, results)
         errors += _check_printer_fit(mesh, results)
 
     except Exception as e:
-        return _build_result(state, "NOT_PRINTABLE", results, [str(e)], warnings)
+        return _build_result(state, ValidationStatus.NOT_PRINTABLE, results, [str(e)], warnings)
 
     return _build_result(state, _status(errors, warnings), results, errors, warnings)

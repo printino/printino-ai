@@ -1,83 +1,33 @@
-from typing import Literal, TypedDict
+from enum import StrEnum
+from typing import TypedDict
 
-from pydantic import BaseModel, ConfigDict, Field
-
-# ==========================================
-# DIMENSIONS
-# ==========================================
+from printino.cad.spec import CadSpec
 
 
-class Dimensions(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class ValidationStatus(StrEnum):
+    """Status of a CAD run, stored in CADState["validation_status"]."""
 
-    x: float | None = Field(default=None, gt=0, description="Overall X dimension")
+    # Initial value, before any node has run.
+    PENDING = "pending"
 
-    y: float | None = Field(default=None, gt=0, description="Overall Y dimension")
+    # Set by the STL exporter (and by the generator when it returns no code).
+    GENERATED = "generated"  # STL exported, ready for validation
+    FAILED = "failed"  # no code, or the code did not produce an STL
 
-    z: float | None = Field(default=None, gt=0, description="Overall Z dimension")
+    # Set by the validator.
+    PRINTABLE = "printable"
+    REVIEW_REQUIRED = "review_required"  # warnings only
+    NOT_PRINTABLE = "not_printable"  # at least one error
 
-
-# ==========================================
-# HOLE SPECIFICATION
-# ==========================================
-
-
-class HoleSpecification(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    diameter: float | None = Field(default=None, gt=0)
-
-    count: int | None = Field(default=None, ge=1)
-
-    positions: list[dict[str, float]] = Field(default_factory=list)
-
-
-# ==========================================
-# CAD REQUIREMENTS
-# ==========================================
-
-
-class CADRequirements(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    object_type: str = Field(description="Type of requested 3D object")
-
-    description: str = Field(description="Description of the object")
-
-    units: Literal["mm", "cm", "m", "inch"] = "mm"
-
-    dimensions: Dimensions = Field(default_factory=Dimensions)
-
-    wall_thickness: float | None = Field(default=None, gt=0)
-
-    holes: list[HoleSpecification] = Field(default_factory=list)
-
-    tolerance_mm: float | None = Field(default=None, gt=0)
-
-    additional_parameters: dict[str, str | float | int | bool] = Field(default_factory=dict)
-
-    assumptions: list[str] = Field(default_factory=list)
-
-    missing_information: list[str] = Field(default_factory=list)
-
-    clarification_questions: list[str] = Field(default_factory=list)
-
-    is_ready_for_modeling: bool = Field(
-        description="Whether enough information exists to generate the model"
-    )
-
-
-# ==========================================
-# LANGGRAPH STATE
-# ==========================================
+    # Set by the test runner when a node raises.
+    FAILED_EXCEPTION = "failed_exception"
 
 
 class CADState(TypedDict):
-    user_prompt: str
+    cad_spec: CadSpec
 
-    requirements: dict | None
-
-    missing_requirements: list[str]
+    # Folder name under output/ for this run's files; the STL exporter creates one if unset.
+    run_id: str | None
 
     print_settings: dict
 
@@ -87,7 +37,7 @@ class CADState(TypedDict):
 
     validation_results: dict
 
-    validation_status: str
+    validation_status: ValidationStatus
 
     repair_attempts: int
 

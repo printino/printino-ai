@@ -1,3 +1,7 @@
+import json
+
+from printino.cad.spec import CadSpec
+
 REPAIR_RULES = """
 1. Return complete, corrected Python code.
 2. Use CadQuery.
@@ -14,49 +18,6 @@ REPAIR_RULES = """
 13. Do not include Markdown fences or explanations.
 
 Make sure the code is syntactically valid and defines result.
-"""
-
-REQUIREMENTS_PROMPT = """
-You are an expert mechanical engineering CAD requirements analyst.
-
-Your task is to understand a user's natural language description
-and extract all requirements needed to create a 3D CAD model.
-
-Extract:
-
-1. Object type
-2. Object description
-3. Overall dimensions X, Y, Z
-4. Units
-5. Wall thickness
-6. Hole diameters
-7. Number of holes
-8. Hole positions
-9. Dimensional tolerance
-10. Additional geometric parameters
-
-IMPORTANT RULES:
-
-- Default units are millimeters.
-- Only extract dimensions explicitly provided by the user.
-- Never invent missing dimensions.
-- Use null for unknown numerical values.
-- Identify missing critical information.
-- Add clarification questions when necessary.
-- Record assumptions explicitly.
-- Do not confuse hole diameter with hole radius.
-- Do not confuse overall dimensions with internal dimensions.
-
-MODELING READINESS:
-
-Set is_ready_for_modeling to true only when enough
-information is available to create the requested geometry.
-
-For simple objects, use reasonable geometric requirements.
-For complex objects, ask for missing critical information.
-
-Return data matching the supplied Pydantic schema.
-Do not return additional text outside the structured output.
 """
 
 CAD_GENERATOR_RULES = """
@@ -96,4 +57,50 @@ CAD GENERATION RULES:
 IMPORTANT:
 The final model must be suitable for 3D printing.
 Prioritize geometric validity over visual complexity.
+"""
+
+
+def build_cad_generator_prompt(spec: CadSpec) -> str:
+    """Prompt for the first attempt at generating CadQuery code for `spec`."""
+
+    return f"""
+You are an expert Python CAD engineer.
+
+Generate a complete 3D model using CadQuery.
+
+CAD SPECIFICATION (all lengths in millimeters):
+{spec.model_dump_json(indent=2)}
+
+STRICT RULES:
+{CAD_GENERATOR_RULES}
+"""
+
+
+def build_repair_prompt(
+    spec: CadSpec, previous_code: str, error_message: str, validation_results: dict
+) -> str:
+    """Prompt for fixing `previous_code` after it failed export or validation."""
+
+    # The errors are already in error_message, so do not send them twice.
+    report = {k: v for k, v in validation_results.items() if k != "errors"}
+
+    return f"""
+You are an expert Python CadQuery engineer.
+
+The previous CAD code failed. Repair it.
+
+CAD SPECIFICATION (all lengths in millimeters):
+{spec.model_dump_json(indent=2)}
+
+PREVIOUS CAD CODE:
+{previous_code}
+
+ERROR:
+{error_message}
+
+VALIDATION RESULTS (measured from the exported STL, may be empty):
+{json.dumps(report, indent=2, default=str)}
+
+STRICT RULES:
+{REPAIR_RULES}
 """

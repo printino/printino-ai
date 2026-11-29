@@ -27,5 +27,6 @@ wheels/
 .idea/
 .vscode/
 
-# Tests output for cad-validator
-printino/output
+/output/
+/archive/
+tests/output
