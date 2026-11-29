@@ -93,11 +93,11 @@ Projekt ne vključuje implementacije naslednjih funkcionalnosti:
 
 - Implementacije plačilnega sistema in obdelave spletnih plačil.
 - Razvoja lastne programske opreme za omogočanje 3D-tiska, saj bo uporabljena obstoječa, prilagojena konfiguracija 3D-tiskalnika.
-- Razvoja lastnega tiskalniškega sistema, temveč bo zagotovljena integracija z obstoječimi orodji in vmesniki 3D-tiskalnika.
+- Razvoj lastnega tiskalniškega sistema. Zagotovljena bo integracija z obstoječimi orodji in vmesniki 3D-tiskalnika.
 - Podpore za več različnih modelov 3D-tiskalnikov. Testiranje bo omejeno na tiskalnik Bambu Lab A1.
 - Implementacije popolnoma funkcionalnega orkestratorja za upravljanje več 3D-tiskalnikov.
-- Implementacije sistema za sledenje pošiljkam in neposredne integracije z dostavnimi službami.
-- Razvoja mobilne aplikacije.
+- Implementacije sistema za sledenje pošiljk in neposredne integracije z dostavnimi službami.
+- Razvoj mobilne aplikacije.
 
 
 ### 3.4 Resnične in simulirane komponente
@@ -164,8 +164,7 @@ Predvidene tehnologije za prihodnje faze razvoja:
 | Tehnologija | Namen v projektu |
 | --- | --- |
 | **OrcaSlicer** | Odprtokodno orodje za pretvorbo 3D-modelov v formatu `STL` v `G-code`. Omogočal bo pripravo modelov za 3D-tiskanje. |
-| **OctoPrint in dodatna krmilna naprava** | Predvidena je uporaba `OctoPrinta`, nameščenega na dodatni napravi, ki bo povezana s 3D-tiskalnikom v lokalnem omrežju. Kot krmilna naprava bi se lahko uporabil `Raspberry Pi` ali `starejši prenosnik`. Naprava bo omogočala sprejemanje datotek za tiskanje, pošiljanje ukazov tiskalniku in spremljanje poteka tiskanja. Prek nje bo lahko osrednji sistem komuniciral s tiskalnikom, ne da bi moral biti tiskalnik neposredno izpostavljen zunanjemu omrežju.|
-
+| **OctoPrint in dodatna krmilna naprava** | Predvidena je uporaba `OctoPrinta`, nameščenega na dodatni napravi, ki bo povezana s 3D-tiskalnikom v lokalnem omrežju. Kot krmilna naprava bi se lahko uporabil `Raspberry Pi` ali `starejši prenosnik`. Naprava bo omogočala sprejemanje datotek za tiskanje, pošiljanje ukazov tiskalniku in spremljanje poteka tiskanja. Prek nje bo lahko osrednji sistem komuniciral s tiskalnikom, ne da bi moral biti tiskalnik neposredno izpostavljen zunanjemu omrežju. |
 
 ### 4.4 Agenti in deterministične komponente
 
@@ -277,9 +276,10 @@ Teste požene `uv run python tests/run_all_tests_first_stage.py` (kliče živi L
 
 ### 5.2 Primerjava AS-IS in TO-BE
 
-Za primerjavo procesov AS-IS in TO-BE bomo uporabili enake testne primere, enake vhodne podatke in vnaprej določene kriterije pravilnosti. Na ta način bomo zagotovili, da bodo rezultati primerljivi in da razlike ne bodo posledica različnih zahtev ali pogojev testiranja.
+Tukaj bomo težje primerjali AS-IS in TO-BE, saj so v ASI-IS procesu definirali oblikovalca, ki je zunanja oseba, katerega bi bilo potrebno plačati, tako da bomo za teste vzeli modele, ki so že narejeni, in bomo poskušali priti do istega modela s pomočjo našega agenta.
 
 Testiranje bo zajemalo oba glavna primera uporabe sistema Printino AI:
+
 - **Izdelava novega izdelka:** uporabnik poda opis željenega izdelka, sistem pa mora na podlagi zahtev pripraviti ustrezen 3D-model.
 - **Rekonstrukcija obstoječega izdelka:** uporabnik poda opis, fotografijo ali mere obstoječega predmeta, sistem pa mora pripraviti 3D-model, ki čim bolj ustreza podanim zahtevam.
 
@@ -351,20 +351,20 @@ CadSpec ─▶ cad_generator (LLM) ─▶ stl_export ─▶ validator ─▶ kon
                                      └── repair (LLM, največ 3-krat) ◀┘
 ```
 
-| Del | Opis | Dokaz |
-| --- | --- | --- |
-| Repozitorij in okolje | Python 3.12 projekt z uv, modul `printino` | PR #1, #8 |
-| Specifikacija `CadSpec` | Pydantic-shema, pogodba med klepetalnim in CAD-delom (`printino/cad/spec.py`) | PR #8 |
-| CAD-graf (LangGraph) | vozlišča `cad_generator`, `stl_export`, `validator`, `repair`, pogojni prehodi, `MAX_REPAIRS = 3`, stanje `CADState` (`printino/agent.py`, `printino/state.py`) | PR #8 |
-| Generiranje in popravljanje kode | LLM ustvari kodo CadQuery in jo popravlja; normalizacija kode (`printino/nodes/cad_generator.py`, `repair.py`, `llm_utils.py`, `printino/prompts.py`) | PR #8, rezultati v 6.1.1 |
-| Varovalo kode | statični pregled AST pred izvedbo (`printino/nodes/code_guard.py`) | PR #8 |
-| Izvoz STL | ločen proces, 60 s, okolje brez poverilnic, mapa `output/<run_id>/` (`printino/nodes/stl_exporter.py`) | PR #8 |
-| Validator | mreža, ločena telesa, mere, Bambu Lab A1 (`printino/nodes/validator.py`) | PR #8, `validation.json` |
-| Izbira LLM | Bedrock ali Gemini prek okoljske spremenljivke (`printino/llm.py`) | PR #8 |
-| Testni zaganjalnik | 10 specifikacij in skripta za zagon (`tests/`) | `summary.json` |
-| CI | Ruff lint in format ob vsakem PR na `main` (`.github/workflows/ci.yml`) | PR #1 |
-| Razvojni proces | naslovi PR `chore/fix/feature`, predloga PR | `README.md`, `.github/pull_request_template.md` |
-| AI-pregledovalnik PR | ukaz `/review` sproži pregled z LLM prek AWS Bedrock, le ob zelenem CI; ugotovitve kot inline komentarji (`.github/workflows/ai_review.yml`, `.github/scripts/ai_review.py`) | PR #2, #4, #6 |
+| Del | Opis |
+| --- | --- |
+| Repozitorij in okolje | Python 3.12 projekt z uv, modul `printino` |
+| Specifikacija `CadSpec` | Pydantic-shema, pogodba med klepetalnim in CAD-delom (`printino/cad/spec.py`) |
+| CAD-graf (LangGraph) | vozlišča `cad_generator`, `stl_export`, `validator`, `repair`, pogojni prehodi, `MAX_REPAIRS = 3`, stanje `CADState` (`printino/agent.py`, `printino/state.py`) |
+| Generiranje in popravljanje kode | LLM ustvari kodo CadQuery in jo popravlja; normalizacija kode (`printino/nodes/cad_generator.py`, `repair.py`, `llm_utils.py`, `printino/prompts.py`) |
+| Varovalo kode | statični pregled AST pred izvedbo (`printino/nodes/code_guard.py`) |
+| Izvoz STL | ločen proces, 60 s, okolje brez poverilnic, mapa `output/<run_id>/` (`printino/nodes/stl_exporter.py`) |
+| Validator | mreža, ločena telesa, mere, Bambu Lab A1 (`printino/nodes/validator.py`) |
+| Izbira LLM | Bedrock ali Gemini prek okoljske spremenljivke (`printino/llm.py`) |
+| Testni zaganjalnik | 10 specifikacij in skripta za zagon (`tests/`) |
+| CI | Ruff lint in format ob vsakem PR na `main` (`.github/workflows/ci.yml`) |
+| Razvojni proces | naslovi PR `chore/fix/feature`, predloga PR |
+| AI-pregledovalnik PR | ukaz `/review` sproži pregled z LLM prek AWS Bedrock, le ob zelenem CI; ugotovitve kot inline komentarji (`.github/workflows/ai_review.yml`, `.github/scripts/ai_review.py`) |
 
 #### 6.1.1 Prvi poskusi
 
