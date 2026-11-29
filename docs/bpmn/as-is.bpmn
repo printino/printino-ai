@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0"
+  xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0"
+  id="Definitions_Process_AsIs" targetNamespace="http://printino.ai/bpmn">
+<bpmn:collaboration id="Collab_Process_AsIs">
+<bpmn:participant id="Pool_Process_AsIs" name="AS-IS: izdelava 3D-izdelka po meri" processRef="Process_AsIs"/>
+</bpmn:collaboration>
+<bpmn:process id="Process_AsIs" isExecutable="false">
+<bpmn:laneSet id="LaneSet_Process_AsIs"><bpmn:lane id="Lane_0" name="Uporabnik"><bpmn:flowNodeRef>S</bpmn:flowNodeRef><bpmn:flowNodeRef>A1</bpmn:flowNodeRef><bpmn:flowNodeRef>G1</bpmn:flowNodeRef><bpmn:flowNodeRef>A2</bpmn:flowNodeRef><bpmn:flowNodeRef>A3b</bpmn:flowNodeRef><bpmn:flowNodeRef>A5</bpmn:flowNodeRef><bpmn:flowNodeRef>G3</bpmn:flowNodeRef><bpmn:flowNodeRef>A7</bpmn:flowNodeRef><bpmn:flowNodeRef>Gm</bpmn:flowNodeRef><bpmn:flowNodeRef>A8</bpmn:flowNodeRef><bpmn:flowNodeRef>A12</bpmn:flowNodeRef><bpmn:flowNodeRef>A15</bpmn:flowNodeRef><bpmn:flowNodeRef>E</bpmn:flowNodeRef></bpmn:lane><bpmn:lane id="Lane_1" name="Oblikovalec (CAD)"><bpmn:flowNodeRef>A3</bpmn:flowNodeRef><bpmn:flowNodeRef>G2</bpmn:flowNodeRef><bpmn:flowNodeRef>A4</bpmn:flowNodeRef><bpmn:flowNodeRef>A7b</bpmn:flowNodeRef></bpmn:lane><bpmn:lane id="Lane_2" name="Ponudnik storitve tiska"><bpmn:flowNodeRef>A9</bpmn:flowNodeRef><bpmn:flowNodeRef>G4</bpmn:flowNodeRef><bpmn:flowNodeRef>A10</bpmn:flowNodeRef><bpmn:flowNodeRef>A11</bpmn:flowNodeRef><bpmn:flowNodeRef>A13</bpmn:flowNodeRef><bpmn:flowNodeRef>B1</bpmn:flowNodeRef><bpmn:flowNodeRef>A14</bpmn:flowNodeRef></bpmn:lane></bpmn:laneSet>
+<bpmn:startEvent id="S" name="Potreba po izdelku"/>
+<bpmn:manualTask id="A1" name="Iskanje modela na Printables / Thingiverse"/>
+<bpmn:exclusiveGateway id="G1" name="Model najden?"/>
+<bpmn:manualTask id="A2" name="Opis zamisli oblikovalcu (e-pošta, skice, mere)"/>
+<bpmn:manualTask id="A3" name="Pregled zahtev in dodatna vprašanja"/>
+<bpmn:exclusiveGateway id="G2" name="Podatki zadostni?"/>
+<bpmn:manualTask id="A3b" name="Odgovor na vprašanja"/>
+<bpmn:manualTask id="A4" name="Ročno CAD-modeliranje"/>
+<bpmn:manualTask id="A5" name="Pregled predogleda"/>
+<bpmn:exclusiveGateway id="G3" name="Zadovoljen?"/>
+<bpmn:manualTask id="A7b" name="Izvoz in predaja STL"/>
+<bpmn:manualTask id="A7" name="Plačilo oblikovanja"/>
+<bpmn:exclusiveGateway id="Gm" name=""/>
+<bpmn:manualTask id="A8" name="Pošiljanje modela ponudniku tiska"/>
+<bpmn:manualTask id="A9" name="Ročni pregled tiskljivosti"/>
+<bpmn:exclusiveGateway id="G4" name="Tiskljiv?"/>
+<bpmn:manualTask id="A10" name="Priprava v slicerju"/>
+<bpmn:manualTask id="A11" name="Ročni izračun ponudbe"/>
+<bpmn:manualTask id="A12" name="Potrditev ponudbe in plačilo"/>
+<bpmn:manualTask id="A13" name="Tisk in kontrola kakovosti"/>
+<bpmn:boundaryEvent id="B1" name="Neuspel tisk" attachedToRef="A13"><bpmn:errorEventDefinition/></bpmn:boundaryEvent>
+<bpmn:manualTask id="A14" name="Pakiranje in pošiljanje"/>
+<bpmn:manualTask id="A15" name="Prejem izdelka"/>
+<bpmn:endEvent id="E" name="Izdelek prejet"/>
+<bpmn:sequenceFlow id="f1" sourceRef="S" targetRef="A1"/>
+<bpmn:sequenceFlow id="f2" sourceRef="A1" targetRef="G1"/>
+<bpmn:sequenceFlow id="f3" name="ne" sourceRef="G1" targetRef="A2"/>
+<bpmn:sequenceFlow id="f4" name="da" sourceRef="G1" targetRef="Gm"/>
+<bpmn:sequenceFlow id="f5" sourceRef="A2" targetRef="A3"/>
+<bpmn:sequenceFlow id="f6" sourceRef="A3" targetRef="G2"/>
+<bpmn:sequenceFlow id="f7" name="ne" sourceRef="G2" targetRef="A3b"/>
+<bpmn:sequenceFlow id="f8" sourceRef="A3b" targetRef="A3"/>
+<bpmn:sequenceFlow id="f9" name="da" sourceRef="G2" targetRef="A4"/>
+<bpmn:sequenceFlow id="f10" sourceRef="A4" targetRef="A5"/>
+<bpmn:sequenceFlow id="f11" sourceRef="A5" targetRef="G3"/>
+<bpmn:sequenceFlow id="f12" name="ne, pripombe" sourceRef="G3" targetRef="A4"/>
+<bpmn:sequenceFlow id="f13" name="da" sourceRef="G3" targetRef="A7b"/>
+<bpmn:sequenceFlow id="f14" sourceRef="A7b" targetRef="A7"/>
+<bpmn:sequenceFlow id="f15" sourceRef="A7" targetRef="Gm"/>
+<bpmn:sequenceFlow id="f16" sourceRef="Gm" targetRef="A8"/>
+<bpmn:sequenceFlow id="f17" sourceRef="A8" targetRef="A9"/>
+<bpmn:sequenceFlow id="f18" sourceRef="A9" targetRef="G4"/>
+<bpmn:sequenceFlow id="f19" name="ne, popravek modela" sourceRef="G4" targetRef="A4"/>
+<bpmn:sequenceFlow id="f20" name="da" sourceRef="G4" targetRef="A10"/>
+<bpmn:sequenceFlow id="f21" sourceRef="A10" targetRef="A11"/>
+<bpmn:sequenceFlow id="f22" sourceRef="A11" targetRef="A12"/>
+<bpmn:sequenceFlow id="f23" sourceRef="A12" targetRef="A13"/>
+<bpmn:sequenceFlow id="f24" name="ponovna priprava" sourceRef="B1" targetRef="A10"/>
+<bpmn:sequenceFlow id="f25" sourceRef="A13" targetRef="A14"/>
+<bpmn:sequenceFlow id="f26" sourceRef="A14" targetRef="A15"/>
+<bpmn:sequenceFlow id="f27" sourceRef="A15" targetRef="E"/>
+<bpmn:textAnnotation id="Legend"><bpmn:text>Legenda: rumeno = človeška naloga (uporabniška / ročna), modro = avtomatizirana deterministična naloga, vijolično [AI] = agentna naloga. V AS-IS so vse naloge človeške.</bpmn:text></bpmn:textAnnotation>
+</bpmn:process>
+<bpmndi:BPMNDiagram id="Diagram_Process_AsIs">
+<bpmndi:BPMNPlane id="Plane_Process_AsIs" bpmnElement="Collab_Process_AsIs">
+<bpmndi:BPMNShape id="Pool_Process_AsIs_di" bpmnElement="Pool_Process_AsIs" isHorizontal="true"><dc:Bounds x="0" y="140" width="3800" height="640"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Lane_0_di" bpmnElement="Lane_0" isHorizontal="true"><dc:Bounds x="30" y="140" width="3770" height="220"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Lane_1_di" bpmnElement="Lane_1" isHorizontal="true"><dc:Bounds x="30" y="360" width="3770" height="200"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Lane_2_di" bpmnElement="Lane_2" isHorizontal="true"><dc:Bounds x="30" y="560" width="3770" height="220"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="S_di" bpmnElement="S"><dc:Bounds x="102.0" y="232.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="142.0" y="264.0" width="100" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A1_di" bpmnElement="A1" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="225.0" y="210.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="G1_di" bpmnElement="G1" isMarkerVisible="true"><dc:Bounds x="435.0" y="225.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="405.0" y="191.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A2_di" bpmnElement="A2" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="565.0" y="210.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A3_di" bpmnElement="A3" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="735.0" y="420.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="G2_di" bpmnElement="G2" isMarkerVisible="true"><dc:Bounds x="945.0" y="435.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="915.0" y="401.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A3b_di" bpmnElement="A3b" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="905.0" y="210.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A4_di" bpmnElement="A4" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="1075.0" y="420.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A5_di" bpmnElement="A5" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="1245.0" y="210.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="G3_di" bpmnElement="G3" isMarkerVisible="true"><dc:Bounds x="1455.0" y="225.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="1425.0" y="191.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A7b_di" bpmnElement="A7b" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="1585.0" y="420.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A7_di" bpmnElement="A7" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="1755.0" y="210.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Gm_di" bpmnElement="Gm" isMarkerVisible="true"><dc:Bounds x="1965.0" y="225.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="1935.0" y="191.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A8_di" bpmnElement="A8" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="2095.0" y="210.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A9_di" bpmnElement="A9" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="2265.0" y="630.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="G4_di" bpmnElement="G4" isMarkerVisible="true"><dc:Bounds x="2475.0" y="645.0" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="2445.0" y="611.0" width="110" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A10_di" bpmnElement="A10" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="2605.0" y="630.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A11_di" bpmnElement="A11" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="2775.0" y="630.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A12_di" bpmnElement="A12" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="2945.0" y="210.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A13_di" bpmnElement="A13" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="3115.0" y="630.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="B1_di" bpmnElement="B1"><dc:Bounds x="3162.0" y="692.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="3202.0" y="724.0" width="100" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A14_di" bpmnElement="A14" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="3285.0" y="630.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="A15_di" bpmnElement="A15" bioc:fill="#fff4ce" bioc:stroke="#8a6d00" color:background-color="#fff4ce" color:border-color="#8a6d00"><dc:Bounds x="3455.0" y="210.0" width="130" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="E_di" bpmnElement="E"><dc:Bounds x="3672.0" y="232.0" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="3712.0" y="264.0" width="100" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="138.0" y="250.0"/><di:waypoint x="225.0" y="250.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="355.0" y="250.0"/><di:waypoint x="435.0" y="250.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="485.0" y="250.0"/><di:waypoint x="565.0" y="250.0"/><bpmndi:BPMNLabel><dc:Bounds x="505.0" y="230.0" width="90" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="460.0" y="225.0"/><di:waypoint x="460.0" y="160"/><di:waypoint x="1990.0" y="160"/><di:waypoint x="1990.0" y="225.0"/><bpmndi:BPMNLabel><dc:Bounds x="466.0" y="185.5" width="90" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="695.0" y="250.0"/><di:waypoint x="715.0" y="250.0"/><di:waypoint x="715.0" y="460.0"/><di:waypoint x="735.0" y="460.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="865.0" y="460.0"/><di:waypoint x="945.0" y="460.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f7_di" bpmnElement="f7"><di:waypoint x="970.0" y="435.0"/><di:waypoint x="970.0" y="290.0"/><bpmndi:BPMNLabel><dc:Bounds x="976.0" y="355.5" width="90" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f8_di" bpmnElement="f8"><di:waypoint x="970.0" y="210.0"/><di:waypoint x="970.0" y="185"/><di:waypoint x="800.0" y="185"/><di:waypoint x="800.0" y="420.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f9_di" bpmnElement="f9"><di:waypoint x="995.0" y="460.0"/><di:waypoint x="1075.0" y="460.0"/><bpmndi:BPMNLabel><dc:Bounds x="1015.0" y="440.0" width="90" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f10_di" bpmnElement="f10"><di:waypoint x="1205.0" y="460.0"/><di:waypoint x="1225.0" y="460.0"/><di:waypoint x="1225.0" y="250.0"/><di:waypoint x="1245.0" y="250.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f11_di" bpmnElement="f11"><di:waypoint x="1375.0" y="250.0"/><di:waypoint x="1455.0" y="250.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f12_di" bpmnElement="f12"><di:waypoint x="1480.0" y="225.0"/><di:waypoint x="1480.0" y="185"/><di:waypoint x="1140.0" y="185"/><di:waypoint x="1140.0" y="420.0"/><bpmndi:BPMNLabel><dc:Bounds x="1486.0" y="198.0" width="90" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f13_di" bpmnElement="f13"><di:waypoint x="1480.0" y="275.0"/><di:waypoint x="1480.0" y="460.0"/><di:waypoint x="1585.0" y="460.0"/><bpmndi:BPMNLabel><dc:Bounds x="1486.0" y="360.5" width="90" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f14_di" bpmnElement="f14"><di:waypoint x="1715.0" y="460.0"/><di:waypoint x="1735.0" y="460.0"/><di:waypoint x="1735.0" y="250.0"/><di:waypoint x="1755.0" y="250.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f15_di" bpmnElement="f15"><di:waypoint x="1885.0" y="250.0"/><di:waypoint x="1965.0" y="250.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f16_di" bpmnElement="f16"><di:waypoint x="2015.0" y="250.0"/><di:waypoint x="2095.0" y="250.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f17_di" bpmnElement="f17"><di:waypoint x="2225.0" y="250.0"/><di:waypoint x="2245.0" y="250.0"/><di:waypoint x="2245.0" y="670.0"/><di:waypoint x="2265.0" y="670.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f18_di" bpmnElement="f18"><di:waypoint x="2395.0" y="670.0"/><di:waypoint x="2475.0" y="670.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f19_di" bpmnElement="f19"><di:waypoint x="2500.0" y="645.0"/><di:waypoint x="2500.0" y="582"/><di:waypoint x="1140.0" y="582"/><di:waypoint x="1140.0" y="500.0"/><bpmndi:BPMNLabel><dc:Bounds x="2506.0" y="606.5" width="90" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f20_di" bpmnElement="f20"><di:waypoint x="2525.0" y="670.0"/><di:waypoint x="2605.0" y="670.0"/><bpmndi:BPMNLabel><dc:Bounds x="2545.0" y="650.0" width="90" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f21_di" bpmnElement="f21"><di:waypoint x="2735.0" y="670.0"/><di:waypoint x="2775.0" y="670.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f22_di" bpmnElement="f22"><di:waypoint x="2905.0" y="670.0"/><di:waypoint x="2925.0" y="670.0"/><di:waypoint x="2925.0" y="250.0"/><di:waypoint x="2945.0" y="250.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f23_di" bpmnElement="f23"><di:waypoint x="3075.0" y="250.0"/><di:waypoint x="3095.0" y="250.0"/><di:waypoint x="3095.0" y="670.0"/><di:waypoint x="3115.0" y="670.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f24_di" bpmnElement="f24"><di:waypoint x="3180.0" y="728.0"/><di:waypoint x="3180.0" y="768"/><di:waypoint x="2670.0" y="768"/><di:waypoint x="2670.0" y="710.0"/><bpmndi:BPMNLabel><dc:Bounds x="3186.0" y="741.0" width="90" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f25_di" bpmnElement="f25"><di:waypoint x="3245.0" y="670.0"/><di:waypoint x="3285.0" y="670.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f26_di" bpmnElement="f26"><di:waypoint x="3415.0" y="670.0"/><di:waypoint x="3435.0" y="670.0"/><di:waypoint x="3435.0" y="250.0"/><di:waypoint x="3455.0" y="250.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f27_di" bpmnElement="f27"><di:waypoint x="3585.0" y="250.0"/><di:waypoint x="3672.0" y="250.0"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNShape id="Legend_di" bpmnElement="Legend"><dc:Bounds x="40" y="30" width="520" height="60"/></bpmndi:BPMNShape>
+</bpmndi:BPMNPlane>
+</bpmndi:BPMNDiagram>
+</bpmn:definitions>
