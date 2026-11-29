@@ -1,0 +1,181 @@
+{
+  "$defs": {
+    "Dimensions": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Overall X dimension in mm",
+          "title": "X"
+        },
+        "y": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Overall Y dimension in mm",
+          "title": "Y"
+        },
+        "z": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Overall Z dimension in mm",
+          "title": "Z"
+        }
+      },
+      "title": "Dimensions",
+      "type": "object"
+    },
+    "HoleSpecification": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Count"
+        },
+        "diameter": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hole diameter in mm",
+          "title": "Diameter"
+        },
+        "positions": {
+          "items": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object"
+          },
+          "title": "Positions",
+          "type": "array"
+        }
+      },
+      "title": "HoleSpecification",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Handoff contract from the chat part to the CAD part.\n\nThe chat part builds this object while talking to the user and passes it to\nthe CAD graph once the requirements are complete. All lengths are in millimetres.",
+  "properties": {
+    "additional_parameters": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "boolean"
+          }
+        ]
+      },
+      "title": "Additional Parameters",
+      "type": "object"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "description": {
+      "description": "Free-text description of the object",
+      "title": "Description",
+      "type": "string"
+    },
+    "dimensions": {
+      "$ref": "#/$defs/Dimensions"
+    },
+    "holes": {
+      "items": {
+        "$ref": "#/$defs/HoleSpecification"
+      },
+      "title": "Holes",
+      "type": "array"
+    },
+    "object_type": {
+      "description": "Type of object, e.g. 'washer'",
+      "title": "Object Type",
+      "type": "string"
+    },
+    "tolerance": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Allowed deviation from the requested dimensions",
+      "title": "Tolerance"
+    },
+    "wall_thickness": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Wall Thickness"
+    }
+  },
+  "required": [
+    "object_type",
+    "description"
+  ],
+  "title": "CadSpec",
+  "type": "object"
+}

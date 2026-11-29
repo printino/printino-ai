@@ -1,0 +1,145 @@
+.board {
+  color: var(--on-slate);
+}
+
+/* Before a run the rows read as queued: muted text (still AA on slate), no opacity fade. */
+.board--queued .board__label {
+  font-weight: 400;
+}
+
+.board__row {
+  display: grid;
+  grid-template-columns: 56px 1fr 136px;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--slate-line);
+  transition: background 600ms var(--ease-out);
+}
+
+.board__row--head {
+  padding-block: var(--space-3) var(--space-2);
+  color: var(--on-slate-2);
+}
+
+.board__time {
+  font-size: 12px;
+  color: var(--on-slate-2);
+}
+
+.board__step {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Gate lettering: step names in condensed capitals, like a departure board. */
+.board__label {
+  font: 700 19px/1.15 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.board__again {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--on-slate-2);
+}
+
+.board__detail {
+  font-size: 12.5px;
+  color: var(--on-slate-2);
+  overflow-wrap: anywhere;
+}
+
+.board__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+}
+
+/* Only the row that just changed flips, from an already-visible start. */
+.board__status.is-flipping {
+  animation: flip 360ms var(--ease-out);
+}
+
+.board__row--idle .board__status,
+.board__row--idle .board__label {
+  color: var(--on-slate-2);
+}
+
+.board__row--done .board__status {
+  color: var(--on-slate);
+}
+
+.board__row--ok .board__status {
+  color: var(--ok);
+}
+
+.board__row--warn .board__status {
+  color: var(--warn);
+}
+
+.board__row--bad .board__status {
+  color: var(--bad);
+}
+
+.board__row--alert .board__status {
+  color: var(--alert);
+}
+
+.board__row--running .board__status {
+  color: var(--on-slate);
+}
+
+/* The signature: a row a repair changed holds yellow until it has been seen. */
+.board__row.is-changed {
+  background: var(--alert-wash);
+}
+
+.board__row.is-changed .board__status {
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: var(--alert);
+  color: var(--ink);
+}
+
+.board__pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--on-slate);
+  animation: pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes flip {
+  from {
+    transform: translateY(30%);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (max-width: 480px) {
+  .board__row {
+    grid-template-columns: 1fr auto;
+  }
+  .board__time,
+  .board__row--head span:first-child {
+    display: none;
+  }
+  .board__status {
+    max-width: 120px;
+    text-align: right;
+  }
+}

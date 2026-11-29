@@ -1,0 +1,68 @@
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-700-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Martian Mono';
+  font-weight: 100 800;
+  font-stretch: 75% 112.5%;
+  font-display: swap;
+  src: url('/fonts/martian-mono-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Figtree';
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('/fonts/figtree-latin.woff2') format('woff2');
+}
+
+:root {
+  /* Board world: ink, slate panels, one alert yellow reserved for change. */
+  --ink: #0b0d10;
+  --slate: #1c2127;
+  --slate-raised: #242a32;
+  --slate-line: #343b45;
+  --steel: #6b7178;
+  --on-slate: #f2f3f5;
+  --on-slate-2: #a3aab3;
+  --panel: #e6e8eb;
+  --surface: #ffffff;
+  --text: #0b0d10;
+  --text-2: #4a5058;
+  --line: #d3d6da;
+  --alert: #ffd400;
+  --alert-wash: rgb(255 212 0 / 0.14);
+
+  /* Status colours only where they carry meaning. -ink variants sit on light ground. */
+  --ok: #4cc38a;
+  --ok-ink: #1d7348;
+  --warn: #ff9f43;
+  --warn-ink: #9a5200;
+  --bad: #ff7a6e;
+  --bad-ink: #b3261e;
+
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-mono: 'Martian Mono', ui-monospace, monospace;
+  --font-body: 'Figtree', system-ui, sans-serif;
+
+  --radius: 4px;
+  --rail-w: 272px;
+  --work-w: 540px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+}

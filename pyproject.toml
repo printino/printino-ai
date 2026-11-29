@@ -30,6 +30,11 @@ build-backend = "uv_build"
 module-name = "printino"
 module-root = ""
 
+[tool.uv.workspace]
+members = [
+    "printino/backend",
+]
+
 [dependency-groups]
 dev = [
     "ruff>=0.17.6",

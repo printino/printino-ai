@@ -26,6 +26,10 @@ wheels/
 .DS_Store
 .idea/
 .vscode/
+.impeccable/
 
 /output/
 tests/output
+
+# Playwright MCP session output
+.playwright-mcp/
