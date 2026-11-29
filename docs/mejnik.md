@@ -89,7 +89,16 @@ Avtomatiziran prehod od začetne uporabnikove ideje do digitalnega 3D-modela ozi
 
 ### 3.3 Kaj ni vključeno
 
-> **TODO (ekipa):** Ne vem kaj bi tukaj napisali?
+Projekt ne vključuje implementacije naslednjih funkcionalnosti:
+
+- Implementacije plačilnega sistema in obdelave spletnih plačil.
+- Razvoja lastne programske opreme za omogočanje 3D-tiska, saj bo uporabljena obstoječa, prilagojena konfiguracija 3D-tiskalnika.
+- Razvoja lastnega tiskalniškega sistema, temveč bo zagotovljena integracija z obstoječimi orodji in vmesniki 3D-tiskalnika.
+- Podpore za več različnih modelov 3D-tiskalnikov. Testiranje bo omejeno na tiskalnik Bambu Lab A1.
+- Implementacije popolnoma funkcionalnega orkestratorja za upravljanje več 3D-tiskalnikov.
+- Implementacije sistema za sledenje pošiljkam in neposredne integracije z dostavnimi službami.
+- Razvoja mobilne aplikacije.
+
 
 ### 3.4 Resnične in simulirane komponente
 
@@ -150,7 +159,13 @@ Tehnologije, ki jih projekt že uporablja (`pyproject.toml`, `.github/`):
 | **trimesh, NumPy** | validator (analiza mreže, mere) |
 | **GitHub Actions, Ruff** | CI (lint in preverjanje oblike kode) in AI-pregled PR |
 
-> **TODO (ekipa):** dopolni tehnologije za še neimplementirane dele (spletna platforma, generiranje slik, slicer, orkestrator tiska) in utemeljite izbiro.
+Predvidene tehnologije za prihodnje faze razvoja:
+
+| Tehnologija | Namen v projektu |
+| --- | --- |
+| **OrcaSlicer** | Odprtokodno orodje za pretvorbo 3D-modelov v formatu `STL` v `G-code`. Omogočal bo pripravo modelov za 3D-tiskanje. |
+| **OctoPrint in dodatna krmilna naprava** | Predvidena je uporaba `OctoPrinta`, nameščenega na dodatni napravi, ki bo povezana s 3D-tiskalnikom v lokalnem omrežju. Kot krmilna naprava bi se lahko uporabil `Raspberry Pi` ali `starejši prenosnik`. Naprava bo omogočala sprejemanje datotek za tiskanje, pošiljanje ukazov tiskalniku in spremljanje poteka tiskanja. Prek nje bo lahko osrednji sistem komuniciral s tiskalnikom, ne da bi moral biti tiskalnik neposredno izpostavljen zunanjemu omrežju.|
+
 
 ### 4.4 Agenti in deterministične komponente
 
@@ -159,13 +174,21 @@ Tehnologije, ki jih projekt že uporablja (`pyproject.toml`, `.github/`):
 - **Naloga (prijava):** iz opisa, fotografij in mer ugotovi, kakšen izdelek uporabnik želi; pri nepopolnih podatkih zastavlja dodatna vprašanja; upošteva primer uporabe; izdela strukturirano specifikacijo.
 - **Izhod (repozitorij):** objekt `CadSpec` (`printino/cad/spec.py`), ki ga po docstringu »klepetalni del zgradi med pogovorom z uporabnikom in ga preda CAD-grafu, ko so zahteve popolne«. Polja: tip in opis izdelka, mere X/Y/Z v mm, debelina sten, luknje (premer, število, položaji), toleranca, dodatni parametri, predpostavke. Shema je nespremenljiva in ne dovoljuje neznanih polj.
 
-> **TODO (ekipa):** orodja, omejitve in obravnava neuspeha.
+- **Orodja:** Agent bo uporabljal jezikovni model prek vmesnika LangChain za interpretacijo uporabnikovih zahtev, postavljanje dodatnih vprašanj in pripravo strukturirane specifikacije `CadSpec`. Za preverjanje popolnosti in pravilnosti strukture izhoda bo uporabljal Pydantic-shemo `CadSpec`.
+
+- **Omejitve:** Agent ne bo neposredno generiral ali izvajal CAD-kode in ne bo samostojno sprožil tiskanja. Njegova naloga bo omejena na zbiranje, interpretacijo in strukturiranje uporabnikovih zahtev. Specifikacija mora ustrezati vnaprej definirani shemi `CadSpec`; agent ne sme dodajati poljubnih polj. Agent ne bo zagotavljal popolne pravilnosti interpretacije uporabnikovih opisov, fotografij ali mer, zato bo uporabnik lahko specifikacijo pregledal in dopolnil.
+
+- **Obravnava neuspeha:** Če uporabnik poda nepopolne, nejasne ali medsebojno nasprotujoče si zahteve, bo agent zastavil dodatna vprašanja in poskušal pridobiti manjkajoče informacije. Če specifikacije kljub dodatnim vprašanjem ne bo mogoče sestaviti ali če izhod ne bo ustrezal shemi `CadSpec`, bo sistem uporabnika obvestil, da specifikacije ni mogoče pripraviti, in zahteval dopolnitev zahtev. V takem primeru se specifikacija ne bo posredovala CAD-grafu.
 
 #### Agent za vizualno predstavitev (Image Generator) – načrtovano
 
 - **Naloga (prijava):** generira eno ali več slik izdelka in jih ponovno generira po pripombah uporabnika.
 
-> **TODO (ekipa):** orodja, omejitve in obravnava neuspeha.
+- **Orodja:** Agent bo uporabljal jezikovni model oziroma model za generiranje slik, ki bo na podlagi strukturirane specifikacije `CadSpec` pripravil eno ali več vizualnih predstavitev izdelka.
+
+- **Omejitve:** Agent bo generiral vizualne predstavitve izdelka na podlagi podane specifikacije, vendar slike ne bodo predstavljale zagotovila, da bo končni 3D-model ali fizični izdelek popolnoma enak prikazani zasnovi. Generirane slike bodo namenjene predvsem vizualni potrditvi ideje pred generiranjem 3D-modela. Agent ne bo neposredno spreminjal `CadSpec` ali generiral `CAD-kode`. Natančne dimenzije in tehnične zahteve bodo določene v strukturirani specifikaciji, ne zgolj na podlagi generirane slike.
+
+- **Obravnava neuspeha:** Če generiranje slike ne uspe, če rezultat ne ustreza uporabnikovi specifikaciji ali če uporabnik z vizualno predstavitvijo ni zadovoljen, bo sistem omogočil ponovno generiranje na podlagi dodatnih uporabnikovih pripomb. Ob ponavljajočih se napakah generiranja bo sistem uporabnika obvestil o neuspehu in mu omogočil ponovni poskus. Če generiranje slik ne bo uspešno, se proces ne bo nadaljeval na korak generiranja 3D-modela, dokler uporabnik ne potrdi ustrezne zasnove oziroma dokler ne bo določena alternativna pot nadaljevanja.
 
 #### Agent za 3D-model (3D Model Generator) – implementirano za CadQuery
 
@@ -191,7 +214,11 @@ Status je `not_printable` ob vsaj eni napaki, `review_required` ob samih opozori
 
 #### Slicer in orkestrator tiska – načrtovano
 
-> **TODO (ekipa):** Celoten Opis
+- **Orodja:** `Slicer` bo uporabljal orodje za pretvorbo potrjenega 3D-modela (`STL`) v `G-code`, ki vsebuje navodila za 3D-tiskanje. Pri tem bo upošteval nastavitve tiskanja, kot so izbrani material, višina sloja, polnitev in druge parametre tiskanja. `Orkestrator tiska` bo skrbel za povezavo med pripravljenim `G-code-om` in 3D-tiskalnikom `Bambu Lab A1` ter za upravljanje poteka tiskanja. 
+
+- **Omejitve:** `Slicer` in `orkestrator` bosta omejena na podporo tiskalniku `Bambu Lab A1` in na vnaprej definirane nastavitve tiskanja. Sistem ne bo samostojno prilagajal vseh parametrov tiskanja glede na lastnosti materiala ali kompleksnost modela. Prav tako ne bo zagotavljal uspešnega fizičnega tiska v vseh primerih, saj je rezultat odvisen od lastnosti modela, materiala, nastavitev tiskanja in stanja tiskalnika. `Orkestrator` ne bo upravljal drugih modelov tiskalnikov ali izvajal naprednega upravljanja tiskarske farme.
+
+- **Obravnava neuspeha:** Če `slicer` ne bo uspel ustvariti `G-code-a` ali če bo model oziroma konfiguracija neustrezna za tiskanje, bo sistem omogočil popravek modela ali nastavitev tiskanja. Če med tiskom pride do napake tiskalnika, prekinitve povezave ali neuspešnega tiskanja, bo `orkestrator` zaznal napako, ter uporabnika obvestil o stanju tiskanja. V primeru neuspešne priprave datoteke za tiskanje se tiskanje ne bo začelo, dokler napaka ne bo odpravljena.
 
 ### 4.5 Vrsta izvedbe in vodenje stanja procesa (tip A)
 
@@ -199,7 +226,8 @@ Status je `not_printable` ob vsaj eni napaki, `review_required` ob samih opozori
 
 **Komponenta, ki vodi stanje in izvajanje:** **LangGraph**. Implementirani CAD-graf ima tipizirano stanje `CADState` (`printino/state.py`): `cad_spec`, `run_id`, `print_settings`, `cad_code`, `stl_path`, `validation_results`, `validation_status`, `repair_attempts`, `error_message`. Graf sprejme checkpointer (`build_graph(checkpointer=None)`), ki pa še ni izbran.
 
-> **TODO (ekipa):** kako bo CAD-graf povezan s preostalimi koraki (klepet, slike, slicer, tisk) in kje bo shranjeno stanje naročila.
+
+**Povezanost CAD-grafa:** Chatbot bo na podlagi uporabnikovih zahtev pripravil strukturirano specifikacijo `CadSpec`, ki jo bo posredoval agentu za generiranje slik. Ta bo skupaj s specifikacijo vhodne podatke posredoval CAD-grafu. CAD-graf bo na podlagi prejetih podatkov ustvaril 3D-model, izvedel njegovo validacijo in po potrebi poskušal odpraviti ugotovljene napake. Po uspešni validaciji bo model posredovan v naslednji korak, kjer bo vizualno predstavljen uporabniku in pripravljen za nadaljnjo obdelavo. Po potrditvi modela bo proces nadaljeval slicer, ki bo ustvaril `G-code` za izbrani 3D-tiskalnik. Orkestrator tiska bo nato skrbel za posredovanje datoteke tiskalniku in spremljanje poteka tiskanja. Posamezne komponente bodo med seboj komunicirale prek jasno določenih vhodnih in izhodnih podatkovnih struktur, s čimer bo zagotovljena ločljivost in lažje vzdrževanje sistema.
 
 ### 4.6 BPMN – AS-IS
 
@@ -249,7 +277,22 @@ Teste požene `uv run python tests/run_all_tests_first_stage.py` (kliče živi L
 
 ### 5.2 Primerjava AS-IS in TO-BE
 
-> **TODO (ekipa):** opredeli, kako bomo AS-IS in TO-BE primerjali pod primerljivimi pogoji (isti primeri, enaki kriteriji pravilnosti).
+Za primerjavo procesov AS-IS in TO-BE bomo uporabili enake testne primere, enake vhodne podatke in vnaprej določene kriterije pravilnosti. Na ta način bomo zagotovili, da bodo rezultati primerljivi in da razlike ne bodo posledica različnih zahtev ali pogojev testiranja.
+
+Testiranje bo zajemalo oba glavna primera uporabe sistema Printino AI:
+- **Izdelava novega izdelka:** uporabnik poda opis željenega izdelka, sistem pa mora na podlagi zahtev pripraviti ustrezen 3D-model.
+- **Rekonstrukcija obstoječega izdelka:** uporabnik poda opis, fotografijo ali mere obstoječega predmeta, sistem pa mora pripraviti 3D-model, ki čim bolj ustreza podanim zahtevam.
+
+Za vsak testni primer bomo vnaprej določili pričakovane lastnosti rezultata, kot so ustreznost geometrije, pravilnost dimenzij, izpolnjevanje uporabnikovih zahtev in tehnična primernost modela za 3D-tiskanje. Isti kriteriji bodo uporabljeni pri ocenjevanju rezultatov obeh procesov.
+
+Rezultate bomo primerjali glede na naslednje kriterije:
+- **Pravilnost rezultata:** ali ustvarjeni model ustreza zahtevam in pričakovanim lastnostim testnega primera.
+- **Tehnična ustreznost:** ali je model veljaven in primeren za nadaljnjo obdelavo oziroma 3D-tiskanje.
+- **Čas izvedbe:** koliko časa je potrebnega od podaje zahtev do priprave ustreznega rezultata.
+- **Stopnja avtomatizacije:** koliko korakov mora uporabnik opraviti ročno in koliko jih izvede sistem samodejno.
+- **Uspešnost izvedbe:** delež testnih primerov, pri katerih je bil dosežen ustrezen rezultat brez ročnega posega oziroma po dovoljenem številu popravkov.
+
+Pri obeh procesih bomo uporabili enako število testnih primerov in enaka merila ocenjevanja. Rezultate bomo zabeležili v primerjalno tabelo ter na podlagi ugotovitev ocenili, ali rešitev TO-BE izboljšuje učinkovitost, stopnjo avtomatizacije in kakovost rezultatov v primerjavi s procesom AS-IS.
 
 ### 5.3 Metrike
 
@@ -264,7 +307,23 @@ Metrike, ki jih testni zaganjalnik že meri (`summary.json`):
 
 ### 5.4 Kriteriji uspeha
 
-> **TODO (ekipa):** pričakovani rezultati oziroma kriteriji uspeha.
+Uspešnost projekta Printino AI bomo ocenjevali na podlagi funkcionalnosti sistema, kakovosti ustvarjenih 3D-modelov, uspešnosti avtomatizacije procesa in zanesljivosti posameznih komponent.
+
+Projekt bomo šteli za uspešen, če bodo izpolnjeni naslednji kriteriji:
+
+- **Uspešno zbiranje zahtev:** Sistem bo sposoben na podlagi uporabnikovega opisa zbrati ključne informacije o želenem izdelku in pripraviti strukturirano specifikacijo `CadSpec`, ki ustreza vnaprej določeni shemi.
+
+- **Uspešno generiranje 3D-modelov:** CAD-agent bo na podlagi veljavne specifikacije ustvaril 3D-model v formatu STL.
+
+- **Tehnična ustreznost modelov:** Ustvarjeni modeli bodo uspešno prestali validacijo, ki preverja celovitost mreže, dimenzije in skladnost z omejitvami tiskalnika Bambu Lab A1.
+
+- **Uspešno odpravljanje napak:** Sistem bo ob neuspešni validaciji poskusil samodejno popraviti CAD-kodo.
+
+- **Uspešna vizualna predstavitev:** Sistem bo omogočal pripravo vizualne predstavitve izdelka na podlagi uporabnikovih zahtev in pridobitev uporabnikove potrditve pred nadaljevanjem procesa.
+
+- **Uspešna priprava na tiskanje:** Sistem bo omogočal pretvorbo potrjenega 3D-modela v G-code in njegovo posredovanje tiskalniku Bambu Lab A1.
+
+Uspešnost posameznih funkcionalnosti bomo preverjali s testnimi primeri.
 
 ### 5.5 Dokazi
 
