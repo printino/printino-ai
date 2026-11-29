@@ -99,7 +99,6 @@ Projekt ne vključuje implementacije naslednjih funkcionalnosti:
 - Implementacije sistema za sledenje pošiljk in neposredne integracije z dostavnimi službami.
 - Razvoj mobilne aplikacije.
 
-
 ### 3.4 Resnične in simulirane komponente
 
 | Komponenta | Stanje |
@@ -107,7 +106,7 @@ Projekt ne vključuje implementacije naslednjih funkcionalnosti:
 | Jezikovni model | **resnično** – AWS Bedrock ali Google Gemini (`printino/llm.py`) |
 | Generiranje CAD-kode in izvoz STL | **resnično** – CadQuery |
 | Validator | **resnično** – trimesh, profil tiskalnika Bambu Lab A1 |
-| Printanje | **neresnično** - testirano samo na enem 3D tiskalniku |
+| Printanje | **neresnično** - testirano samo na enem 3D tiskalniku |
 | Plačilo | **neresnično** - simulirano ali preskočimo |
 
 ### 3.5 Sodelovanje človeka
@@ -213,7 +212,7 @@ Status je `not_printable` ob vsaj eni napaki, `review_required` ob samih opozori
 
 #### Slicer in orkestrator tiska – načrtovano
 
-- **Orodja:** `Slicer` bo uporabljal orodje za pretvorbo potrjenega 3D-modela (`STL`) v `G-code`, ki vsebuje navodila za 3D-tiskanje. Pri tem bo upošteval nastavitve tiskanja, kot so izbrani material, višina sloja, polnitev in druge parametre tiskanja. `Orkestrator tiska` bo skrbel za povezavo med pripravljenim `G-code-om` in 3D-tiskalnikom `Bambu Lab A1` ter za upravljanje poteka tiskanja. 
+- **Orodja:** `Slicer` bo uporabljal orodje za pretvorbo potrjenega 3D-modela (`STL`) v `G-code`, ki vsebuje navodila za 3D-tiskanje. Pri tem bo upošteval nastavitve tiskanja, kot so izbrani material, višina sloja, polnitev in druge parametre tiskanja. `Orkestrator tiska` bo skrbel za povezavo med pripravljenim `G-code-om` in 3D-tiskalnikom `Bambu Lab A1` ter za upravljanje poteka tiskanja.
 
 - **Omejitve:** `Slicer` in `orkestrator` bosta omejena na podporo tiskalniku `Bambu Lab A1` in na vnaprej definirane nastavitve tiskanja. Sistem ne bo samostojno prilagajal vseh parametrov tiskanja glede na lastnosti materiala ali kompleksnost modela. Prav tako ne bo zagotavljal uspešnega fizičnega tiska v vseh primerih, saj je rezultat odvisen od lastnosti modela, materiala, nastavitev tiskanja in stanja tiskalnika. `Orkestrator` ne bo upravljal drugih modelov tiskalnikov ali izvajal naprednega upravljanja tiskarske farme.
 
@@ -224,7 +223,6 @@ Status je `not_printable` ob vsaj eni napaki, `review_required` ob samih opozori
 **Vrsta izvedbe: agentna podpora.** V implementiranem grafu (`printino/agent.py`) je vrstni red korakov določen s fiksnimi in pogojnimi prehodi v kodi (`check_export`, `check_validation`), ne z odločitvami LLM. Agenti (LLM) izvajajo naloge znotraj posameznih vozlišč (generiranje in popravljanje kode), o nadaljevanju pa odločajo deterministična pravila (status validacije, število popravkov).
 
 **Komponenta, ki vodi stanje in izvajanje:** **LangGraph**. Implementirani CAD-graf ima tipizirano stanje `CADState` (`printino/state.py`): `cad_spec`, `run_id`, `print_settings`, `cad_code`, `stl_path`, `validation_results`, `validation_status`, `repair_attempts`, `error_message`. Graf sprejme checkpointer (`build_graph(checkpointer=None)`), ki pa še ni izbran.
-
 
 **Povezanost CAD-grafa:** Chatbot bo na podlagi uporabnikovih zahtev pripravil strukturirano specifikacijo `CadSpec`, ki jo bo posredoval agentu za generiranje slik. Ta bo skupaj s specifikacijo vhodne podatke posredoval CAD-grafu. CAD-graf bo na podlagi prejetih podatkov ustvaril 3D-model, izvedel njegovo validacijo in po potrebi poskušal odpraviti ugotovljene napake. Po uspešni validaciji bo model posredovan v naslednji korak, kjer bo vizualno predstavljen uporabniku in pripravljen za nadaljnjo obdelavo. Po potrditvi modela bo proces nadaljeval slicer, ki bo ustvaril `G-code` za izbrani 3D-tiskalnik. Orkestrator tiska bo nato skrbel za posredovanje datoteke tiskalniku in spremljanje poteka tiskanja. Posamezne komponente bodo med seboj komunicirale prek jasno določenih vhodnih in izhodnih podatkovnih struktur, s čimer bo zagotovljena ločljivost in lažje vzdrževanje sistema.
 
@@ -286,6 +284,7 @@ Testiranje bo zajemalo oba glavna primera uporabe sistema Printino AI:
 Za vsak testni primer bomo vnaprej določili pričakovane lastnosti rezultata, kot so ustreznost geometrije, pravilnost dimenzij, izpolnjevanje uporabnikovih zahtev in tehnična primernost modela za 3D-tiskanje. Isti kriteriji bodo uporabljeni pri ocenjevanju rezultatov obeh procesov.
 
 Rezultate bomo primerjali glede na naslednje kriterije:
+
 - **Pravilnost rezultata:** ali ustvarjeni model ustreza zahtevam in pričakovanim lastnostim testnega primera.
 - **Tehnična ustreznost:** ali je model veljaven in primeren za nadaljnjo obdelavo oziroma 3D-tiskanje.
 - **Čas izvedbe:** koliko časa je potrebnega od podaje zahtev do priprave ustreznega rezultata.
