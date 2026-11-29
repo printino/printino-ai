@@ -8,10 +8,10 @@ Naslov projekta: **Printino AI**
 
 Člani:
 
-- Žane Bučan (63220036): zb26346@student.uni-lj.si
-- Strahinja Đorđević (63220408): sd41384@student.uni-lj.si
-- Gašper Jezovšek (63230129): gj51072@student.uni-lj.si
-- Stjepan Sazonov (63220288): ss85171@student.uni-lj.si
+- Žane Bučan (63220036): <zb26346@student.uni-lj.si>
+- Strahinja Đorđević (63220408): <sd41384@student.uni-lj.si>
+- Gašper Jezovšek (63230129): <gj51072@student.uni-lj.si>
+- Stjepan Sazonov (63220288): <ss85171@student.uni-lj.si>
 
 Izbran tip projekta: **A – poslovni proces**
 
