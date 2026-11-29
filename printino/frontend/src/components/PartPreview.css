@@ -1,0 +1,23 @@
+.preview__canvas {
+  position: relative;
+  height: 100%;
+  min-height: 260px;
+}
+
+.preview__canvas canvas {
+  touch-action: none;
+}
+
+.preview__size,
+.preview__overlay {
+  position: absolute;
+  left: var(--space-5);
+  bottom: var(--space-4);
+  font-size: 12px;
+  color: var(--on-slate-2);
+}
+
+.preview__overlay {
+  font-family: var(--font-body);
+  font-size: 14px;
+}
